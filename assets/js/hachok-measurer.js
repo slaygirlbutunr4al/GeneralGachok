@@ -1,7 +1,7 @@
 /**
  * Стікі-віджет майстра «Нитковимірювач» (ЛР №11)
  * Проєкт: «Генерал Гачок»
- * Версія з реальним трекінгом руху мишки (X+ вправо, X- вліво).
+ * Реальний трекінг мишки (X+ вправо, X- вліво), коефіцієнт px/см для кожної пряжі, запис у Supabase.
  */
 (function () {
   const SUPABASE_URL = 'https://aviukajqbzmgbtwjijmk.supabase.co';
@@ -16,48 +16,64 @@
       : null);
 
   const STEPS = ['splash', 'menu', 'yarn', 'stitch', 'calc', 'actual'];
-  const TRACK_STEPS = ['yarn', 'stitch', 'actual'];
 
   const LIMITS = {
     maxCm: 500000,
     maxSkeinLength: 5000,
     maxSkeinCount: 200,
-    defaultStitchCount: 20,
+    defaultStitchCount: 20, // 10 ПП + стібки у вибірці 10×2
   };
+
+  // !!! Підставте свої значення, якщо коди інші (поля NOT NULL у БД, а в інтерфейсі їх немає)
+  const DEFAULT_THICKNESS_CATEGORY = 3; // yarn.thickness_category
+  const PROJECT_STATUS_ACTIVE = 0; // project.project_status для нового проєкту
+
+  const HOOK_SIZES = [1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 2.75, 3.0, 3.25, 3.5, 3.75, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 8.0, 9.0, 10.0];
+
+  const MIN_CALIB_PX = 20;
+  const CALIB_STORAGE_KEY = 'hachok_px_per_cm_v1';
 
   const state = {
     isOpen: false,
     step: 'splash',
     patternId: null,
+    projectId: null,
     patternName: 'Обрана схема',
     mouseConnected: false,
-    // --- Сенсор (реальна мишка) ---
-    tracking: false, // іде запис руху
-    locked: false, // активний Pointer Lock
-    defaultPxPerCm: 96 / 2.54, // стартовий коефіцієнт (пікселів на 1 см), доки пряжу не відкалібровано
-    calibrations: {}, // { 'назва пряжі': px/см } — свій коефіцієнт для кожної пряжі
-    activeYarnKey: '', // пряжа, чий коефіцієнт зараз використовується
-    unadjusted: null, // true — сирий рух без прискорення ОС; false — прискорення активне
-    calibrationCm: 100, // довжина еталонного відрізка
-    measuredPx: 0, // накопичений рух у пікселях (X+ додає, X- віднімає)
-    lastDeltaX: 0, // останній зсув по X (пікселі)
-    totalDx: 0, // чиста сума X (пікселі), зі знаком
-    usedMeters: 200,
+    // --- Сенсор ---
+    tracking: false,
+    locked: false,
+    unadjusted: null, // true — сирий рух без прискорення ОС
+    defaultPxPerCm: 96 / 2.54, // стартовий коефіцієнт, доки пряжу не відкалібровано
+    calibrations: {}, // { 'назва пряжі (lowercase)': px/см }
+    activeYarnKey: '',
+    calibrationCm: 100,
+    measuredPx: 0, // X+ додає, X- віднімає
+    lastDeltaX: 0,
+    // --- Пряжа ---
     yarnName: '',
     skeinMeters: 100,
     skeinCount: 1,
+    // --- Стібок ---
+    selectedHook: '',
     selectedStitchId: '',
     selectedYarnId: '',
     stitchSampleCount: LIMITS.defaultStitchCount,
+    // --- Розрахунок / факт ---
     calcYarnId: '',
-    calculatedMeters: 200,
-    calculatedSkeins: 1,
-    calcStatusText: 'Вам вистачає!',
+    calcDone: false,
+    calculatedMeters: 0,
+    calculatedSkeins: 0,
+    calcStatusText: '',
+    usedMeters: 0,
+    // --- Довідники ---
     stitches: [],
     yarns: [],
     statusMessage: '',
     statusType: 'info',
   };
+
+  const $ = (id) => document.getElementById(id);
 
   function safeNum(val, fallback = 0, min = -Infinity, max = Infinity) {
     const n = Number(val);
@@ -65,11 +81,16 @@
     return Math.min(max, Math.max(min, n));
   }
 
-  const MIN_CALIB_PX = 20;
-  const CALIB_STORAGE_KEY = 'hachok_px_per_cm_v1';
-
   function yarnKey(name) {
     return String(name || '').trim().toLowerCase();
+  }
+
+  function skeinWord(n) {
+    const a = n % 10;
+    const b = n % 100;
+    if (a === 1 && b !== 11) return 'моток';
+    if (a >= 2 && a <= 4 && !(b >= 12 && b <= 14)) return 'мотки';
+    return 'мотків';
   }
 
   function loadCalibrations() {
@@ -89,17 +110,19 @@
     } catch (_) {}
   }
 
-  // Коефіцієнт активної пряжі = (пікселі за 100 см) / 100; якщо немає — стартовий
+  // коефіцієнт пряжі = (пікселі за 100 см) / 100
   function getPxPerCm() {
     const v = state.calibrations[state.activeYarnKey];
     return v > 0 ? v : state.defaultPxPerCm;
   }
 
+  function hasCalibration(key) {
+    return state.calibrations[key] > 0;
+  }
+
   function getMeasuredCm() {
     return safeNum(state.measuredPx / getPxPerCm(), 0, 0, LIMITS.maxCm);
   }
-
-  loadCalibrations();
 
   function formatMetersCm(totalCm) {
     const cleanCm = safeNum(totalCm, 0, 0, LIMITS.maxCm);
@@ -119,14 +142,23 @@
 
   function getCurrentUser() {
     try {
-      const raw =
-        localStorage.getItem('hachok_user') ||
-        sessionStorage.getItem('hachok_user');
+      const raw = localStorage.getItem('hachok_user') || sessionStorage.getItem('hachok_user');
       return raw ? JSON.parse(raw) : null;
     } catch (_) {
       return null;
     }
   }
+
+  function yarnById(id) {
+    return state.yarns.find((y) => String(y.id_yarn) === String(id));
+  }
+
+  function currentSkeinLength() {
+    const y = state.yarns.find((yy) => yarnKey(yy.name_yarn) === state.activeYarnKey);
+    return safeNum(y?.skein_length, state.skeinMeters || 100, 1, LIMITS.maxSkeinLength);
+  }
+
+  loadCalibrations();
 
   // ───────────────────────── ТРЕКІНГ МИШКИ ─────────────────────────
 
@@ -140,42 +172,39 @@
     });
   }
 
-  // dx у пікселях: >0 вправо (X+), <0 вліво (X-)
   function applySensorDeltaPx(dx) {
     const d = safeNum(dx, 0, -5000, 5000);
     if (d === 0) return;
     state.lastDeltaX = d;
-    state.totalDx += d;
     state.measuredPx = safeNum(state.measuredPx + d, 0, 0, 1e8);
     scheduleReadouts();
   }
 
-  // Зсув у сантиметрах (для зовнішнього API simulatePulse); знак зберігається
   function applySensorDeltaCm(deltaCm) {
     const cm = safeNum(deltaCm, 0, -5000, 5000);
     if (cm === 0) return;
     applySensorDeltaPx(cm * getPxPerCm());
   }
 
-  function resetSensorCm() {
+  function resetSensor() {
     state.measuredPx = 0;
     state.lastDeltaX = 0;
-    state.totalDx = 0;
     updateLiveReadouts();
   }
 
-  function onMouseMove(e) {
-    state.mouseConnected = true;
-    if (!state.tracking) return;
-    // movementX — різниця координати X між подіями (працює і під Pointer Lock)
-    applySensorDeltaPx(e.movementX || 0);
-  }
+  document.addEventListener(
+    'mousemove',
+    (e) => {
+      state.mouseConnected = true;
+      if (state.tracking) applySensorDeltaPx(e.movementX || 0);
+    },
+    { passive: true }
+  );
 
   function startTracking() {
     state.tracking = true;
-    const zone = document.getElementById('hm-track-zone');
+    const zone = $('hm-track-zone');
     if (zone && zone.requestPointerLock) {
-      // Сирий рух мишки без прискорення ОС (Chrome/Edge). Інші браузери ігнорують опцію.
       const fallback = () => {
         state.unadjusted = false;
         try {
@@ -185,6 +214,7 @@
         updateTrackerUi();
       };
       try {
+        // сирий рух без прискорення ОС (Chrome/Edge); інші браузери ігнорують опцію
         const p = zone.requestPointerLock({ unadjustedMovement: true });
         state.unadjusted = !!(p && p.then);
         if (p && p.catch) {
@@ -211,43 +241,61 @@
   }
 
   document.addEventListener('pointerlockchange', () => {
-    const zone = document.getElementById('hm-track-zone');
+    const zone = $('hm-track-zone');
     if (zone && document.pointerLockElement === zone) {
       state.locked = true;
     } else if (state.locked) {
-      // вийшли з lock (Esc) — зупиняємо запис
       state.locked = false;
       state.tracking = false;
     }
     updateTrackerUi();
   });
 
-  document.addEventListener('mousemove', onMouseMove, { passive: true });
+  // Пробіл — почати/завершити вимірювання (як у макеті)
+  function spaceGuard(e) {
+    if (!state.isOpen || e.code !== 'Space') return false;
+    if (!['yarn', 'stitch', 'actual'].includes(state.step)) return false;
+    const t = e.target;
+    const tag = t && t.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return false;
+    return true;
+  }
+  document.addEventListener('keydown', (e) => {
+    if (!spaceGuard(e)) return;
+    e.preventDefault();
+    if (!e.repeat) toggleTracking();
+  });
+  document.addEventListener('keyup', (e) => {
+    if (spaceGuard(e)) e.preventDefault(); // щоб сфокусована кнопка не спрацьовувала вдруге
+  });
 
-  function trackerZoneHtml() {
+  function trackerZoneHtml(showCoef) {
     return `
       <button type="button" id="hm-track-zone" class="hm-track-zone" aria-pressed="false">
         <div id="hm-track-title" class="hm-track-title"></div>
-        <div id="hm-track-dx" class="hm-track-dx">X: 0</div>
+        <div id="hm-track-dx" class="hm-track-dx">X</div>
         <div id="hm-track-hint" class="hm-track-hint"></div>
-        <div id="hm-track-coef" class="hm-track-hint" style="font-weight:700"></div>
+        ${showCoef ? '<div id="hm-track-coef" class="hm-track-hint" style="font-weight:700"></div>' : ''}
       </button>
     `;
   }
 
   function bindTracker() {
-    document.getElementById('hm-track-zone')?.addEventListener('click', toggleTracking);
+    $('hm-track-zone')?.addEventListener('click', (e) => {
+      toggleTracking();
+      e.currentTarget.blur();
+    });
     updateTrackerUi();
   }
 
   function updateTrackerUi() {
-    const zone = document.getElementById('hm-track-zone');
+    const zone = $('hm-track-zone');
     if (!zone) return;
     zone.classList.toggle('hm-tracking', state.tracking);
     zone.setAttribute('aria-pressed', String(state.tracking));
-    const title = document.getElementById('hm-track-title');
-    const hint = document.getElementById('hm-track-hint');
-    if (title) title.textContent = state.tracking ? '■ ЗАПИС ІДЕ — клік, щоб зупинити' : '▶ КЛІК, ЩОБ ПОЧАТИ ЗАПИС';
+    const title = $('hm-track-title');
+    const hint = $('hm-track-hint');
+    if (title) title.textContent = state.tracking ? '■ ЗАПИС ІДЕ — клік або пробіл, щоб зупинити' : '▶ КЛІК АБО ПРОБІЛ, ЩОБ ПОЧАТИ ЗАПИС';
     if (hint) {
       hint.textContent = state.tracking
         ? 'Рухайте мишку: → додає (X+), ← віднімає (X−). Esc — вихід.' +
@@ -262,7 +310,7 @@
   function setFeedback(msg, type = 'info') {
     state.statusMessage = msg;
     state.statusType = type;
-    const box = document.getElementById('hm-feedback');
+    const box = $('hm-feedback');
     if (!box) return;
     if (!msg) {
       box.classList.add('hidden');
@@ -279,56 +327,70 @@
     box.textContent = msg;
   }
 
+  function dbError(err) {
+    console.error('Помилка БД:', err);
+    setFeedback(`Помилка запису в БД: ${err?.message || err}`, 'error');
+  }
+
   async function loadReferenceData() {
     if (!db) return;
     const user = getCurrentUser();
+    try {
+      const stitchP = db.from('stitch').select('id_stitch, name_stitch').order('id_stitch', { ascending: true });
+      const yarnQ = db.from('yarn').select('id_yarn, name_yarn, skein_length, skein_count');
+      const yarnP = user?.id_user ? yarnQ.eq('id_user', Number(user.id_user)) : yarnQ.limit(20);
+      const [stRes, yrRes] = await Promise.all([stitchP, yarnP]);
+      if (!stRes.error && Array.isArray(stRes.data)) state.stitches = stRes.data;
+      if (!yrRes.error && Array.isArray(yrRes.data)) state.yarns = yrRes.data;
 
-    const stitchPromise = db
-      .from('stitch')
-      .select('id_stitch, name_stitch')
-      .order('id_stitch', { ascending: true });
+      // коефіцієнти px/см з БД (локальні мають пріоритет)
+      if (state.yarns.length) {
+        const { data, error } = await db
+          .from('calibration')
+          .select('id_yarn, pixel_per_sm, last_check_date')
+          .in('id_yarn', state.yarns.map((y) => y.id_yarn))
+          .order('last_check_date', { ascending: false });
+        if (!error && Array.isArray(data)) {
+          const seen = new Set();
+          data.forEach((c) => {
+            if (seen.has(c.id_yarn)) return;
+            seen.add(c.id_yarn);
+            const k = yarnKey(yarnById(c.id_yarn)?.name_yarn);
+            if (k && !hasCalibration(k) && c.pixel_per_sm > 0) state.calibrations[k] = c.pixel_per_sm;
+          });
+        }
+      }
 
-    const yarnPromise = user?.id_user
-      ? db
-          .from('yarn')
-          .select('id_yarn, name_yarn, skein_length, skein_count')
-          .eq('id_user', Number(user.id_user))
-      : db
-          .from('yarn')
-          .select('id_yarn, name_yarn, skein_length, skein_count')
-          .limit(20);
+      if (state.projectId) {
+        const { data: pr } = await db
+          .from('project')
+          .select('forecast_length, actual_length, id_yarn, id_pattern')
+          .eq('id_project', Number(state.projectId))
+          .single();
+        if (pr) {
+          state.usedMeters = safeNum(pr.actual_length, 0, 0);
+          state.calculatedMeters = safeNum(pr.forecast_length, 0, 0);
+          state.calcDone = state.calculatedMeters > 0;
+          state.calcYarnId = String(pr.id_yarn);
+          if (!state.patternId) state.patternId = pr.id_pattern;
+        }
+      }
 
-    const [stRes, yrRes] = await Promise.all([stitchPromise, yarnPromise]);
-    if (!stRes.error && Array.isArray(stRes.data)) {
-      state.stitches = stRes.data;
-      if (!state.selectedStitchId && state.stitches[0]) {
-        state.selectedStitchId = String(state.stitches[0].id_stitch);
+      if (state.patternId) {
+        const { data: patData } = await db
+          .from('pattern')
+          .select('name_pattern')
+          .eq('id_pattern', Number(state.patternId))
+          .single();
+        if (patData?.name_pattern) state.patternName = patData.name_pattern;
       }
-    }
-    if (!yrRes.error && Array.isArray(yrRes.data)) {
-      state.yarns = yrRes.data;
-      if (!state.selectedYarnId && state.yarns[0]) {
-        state.selectedYarnId = String(state.yarns[0].id_yarn);
-      }
-      if (!state.calcYarnId && state.yarns[0]) {
-        state.calcYarnId = String(state.yarns[0].id_yarn);
-      }
-    }
-
-    if (state.patternId) {
-      const { data: patData } = await db
-        .from('pattern')
-        .select('name_pattern')
-        .eq('id_pattern', Number(state.patternId))
-        .single();
-      if (patData?.name_pattern) {
-        state.patternName = patData.name_pattern;
-      }
+    } catch (err) {
+      console.error('Не вдалося завантажити довідники:', err);
     }
   }
 
   function injectStylesAndDom() {
-    if (document.getElementById('hachok-measurer-root')) return;
+    if ($('hachok-measurer-root')) return;
 
     const style = document.createElement('style');
     style.id = 'hachok-measurer-styles';
@@ -340,8 +402,7 @@
         padding: 10px 16px; font-family: 'Cormorant Garamond', serif;
         font-weight: 700; font-size: 15px; letter-spacing: 0.08em;
         text-transform: uppercase; display: inline-flex; align-items: center;
-        gap: 8px; cursor: pointer;
-        transition: transform 0.2s ease, background-color 0.2s ease;
+        gap: 8px; cursor: pointer; transition: transform 0.2s ease, background-color 0.2s ease;
       }
       #hachok-measurer-fab:hover { background: #1E251B; transform: translateY(-2px); }
       #hachok-measurer-drawer {
@@ -383,6 +444,11 @@
         font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer;
       }
       .hm-nav-arrow:hover { background: #D9B868; }
+      .hm-field {
+        width: 100%; padding: 8px; font-size: 12px; background: #FAF4E8;
+        border: 1px solid #343E19; color: #343E19;
+      }
+      .hm-note { padding: 8px; background: #FAF4E8; border: 1px solid #343E19; font-size: 11px; text-align: center; color: #343E19; }
       .hm-track-zone {
         width: 100%; min-height: 92px; background: #FAF4E8; border: 2px dashed #343E19;
         color: #343E19; padding: 10px; text-align: center; cursor: pointer;
@@ -417,7 +483,7 @@
         <div id="hm-feedback" class="hidden"></div>
         <div id="hm-body"></div>
 
-        <div class="flex items-center gap-2 mt-4 pt-3 border-t border-[#343E19]/25">
+        <div id="hm-nav" class="flex items-center gap-2 mt-4 pt-3 border-t border-[#343E19]/25">
           <button type="button" id="hm-prev-btn" class="hm-nav-arrow" aria-label="Попередній крок">&lt; НАЗАД</button>
           <button type="button" id="hm-next-btn" class="hm-nav-arrow" aria-label="Наступний крок">ДАЛІ &gt;</button>
         </div>
@@ -425,68 +491,81 @@
     `;
     document.body.appendChild(root);
 
-    document.getElementById('hachok-measurer-fab')?.addEventListener('click', () => {
+    $('hachok-measurer-fab')?.addEventListener('click', () => {
       if (state.isOpen) closeWidget();
       else openWidget({ step: state.step || 'splash' });
     });
-    document.getElementById('hm-close-btn')?.addEventListener('click', closeWidget);
-
-    document.getElementById('hm-prev-btn')?.addEventListener('click', () => {
+    $('hm-close-btn')?.addEventListener('click', closeWidget);
+    $('hm-prev-btn')?.addEventListener('click', () => {
       const idx = STEPS.indexOf(state.step);
-      goToStep(STEPS[idx > 0 ? idx - 1 : STEPS.length - 1]);
+      if (idx > 0) goToStep(STEPS[idx - 1]);
     });
-    document.getElementById('hm-next-btn')?.addEventListener('click', () => {
+    $('hm-next-btn')?.addEventListener('click', () => {
       const idx = STEPS.indexOf(state.step);
-      goToStep(STEPS[idx < STEPS.length - 1 ? idx + 1 : 0]);
+      if (idx < STEPS.length - 1) goToStep(STEPS[idx + 1]);
     });
   }
 
   function updateLiveReadouts() {
-    const meterVal = document.getElementById('hm-live-meter');
+    const meterVal = $('hm-live-meter');
     if (meterVal) meterVal.textContent = formatMetersCm(getMeasuredCm());
 
-    const coefEl = document.getElementById('hm-track-coef');
+    const pxEl = $('hm-live-px');
+    if (pxEl) pxEl.textContent = `${Math.round(state.measuredPx)} px`;
+
+    const coefEl = $('hm-track-coef');
     if (coefEl) {
-      const cal = state.calibrations[state.activeYarnKey] > 0;
-      coefEl.textContent = cal
+      coefEl.textContent = hasCalibration(state.activeYarnKey)
         ? `Коеф.: ${getPxPerCm().toFixed(2)} px/см • пряжа «${state.activeYarnKey}»`
         : `Коеф.: ${getPxPerCm().toFixed(2)} px/см (стандартний — відкалібруйте пряжу)`;
     }
 
-    const dxEl = document.getElementById('hm-track-dx');
+    const dxEl = $('hm-track-dx');
     if (dxEl) {
       const d = state.lastDeltaX;
       const arrow = d > 0 ? '→ X+' : d < 0 ? '← X−' : 'X';
       dxEl.textContent = `${arrow} ${d > 0 ? '+' : ''}${Math.round(d)} px • Σ ${Math.round(state.measuredPx)} px`;
     }
 
-    const usedEl = document.getElementById('hm-used-val');
-    const remEl = document.getElementById('hm-rem-val');
-    const usedMeters = Number((state.usedMeters + getMeasuredCm() / 100).toFixed(2));
-    const remMeters = Math.max(0, Number((state.calculatedMeters - usedMeters).toFixed(2)));
-    if (usedEl) usedEl.textContent = `${usedMeters} m`;
-    if (remEl) remEl.textContent = `${remMeters} m`;
+    const usedEl = $('hm-used-val');
+    if (usedEl) {
+      const used = Number((state.usedMeters + getMeasuredCm() / 100).toFixed(2));
+      const rem = Math.max(0, Number((state.calculatedMeters - used).toFixed(2)));
+      const perSkein = currentSkeinLength();
+      const usedSk = Math.ceil(used / perSkein);
+      const remSk = Math.ceil(rem / perSkein);
+      usedEl.textContent = `${used} m`;
+      $('hm-rem-val').textContent = `${rem} m`;
+      $('hm-used-sk').textContent = `${usedSk} ${skeinWord(usedSk)}`;
+      $('hm-rem-sk').textContent = `${remSk} ${skeinWord(remSk)}`;
+    }
   }
 
   function meterBoxHtml() {
     return `
       <div class="hm-meter-box">
-        <div class="text-[10px] font-bold tracking-widest uppercase text-[#6E6658]">METRAGE</div>
+        <div class="text-[10px] font-bold tracking-widest uppercase text-[#6E6658]">METERAGE</div>
         <div id="hm-live-meter" class="font-heading font-bold text-xl text-[#343E19]">${formatMetersCm(getMeasuredCm())}</div>
         <div class="text-[10px] text-emerald-700 font-bold">• Live</div>
       </div>
     `;
   }
 
+  const SPACE_NOTE = `<div class="hm-note">Зафіксуйте мишку та натисніть пробіл щоб завершити/почати вимірювання</div>`;
+
   // ───────────────────────── РЕНДЕР КРОКІВ ─────────────────────────
 
   function renderStep() {
     injectStylesAndDom();
-    const body = document.getElementById('hm-body');
+    const body = $('hm-body');
     if (!body) return;
 
-    const stepLabel = document.getElementById('hm-step-label');
+    const stepLabel = $('hm-step-label');
     if (stepLabel) stepLabel.textContent = `${STEPS.indexOf(state.step) + 1}/${STEPS.length}`;
+    const nav = $('hm-nav');
+    if (nav) nav.style.display = state.step === 'splash' ? 'none' : '';
+    const next = $('hm-next-btn');
+    if (next) next.style.display = state.step === STEPS[STEPS.length - 1] ? 'none' : '';
 
     setFeedback(state.statusMessage, state.statusType);
 
@@ -498,16 +577,16 @@
             <span class="text-[10px] font-bold tracking-widest mt-1">ГЕНЕРАЛ</span>
           </div>
           <h3 class="font-heading font-bold text-2xl tracking-widest uppercase text-[#343E19]">НИТКОВИМІРЮВАЧ</h3>
-          <button type="button" id="hm-how-project-btn" class="px-3 py-1 bg-[#FAF4E8] border border-[#343E19] text-[11px] font-bold uppercase text-[#343E19]">
-            &lt; ЯК ЗАПУСТИТИ ПРОЄКТ?
+          <button type="button" id="hm-how-fix-btn" class="px-3 py-1 bg-[#FAF4E8] border border-[#343E19] text-[11px] font-bold uppercase text-[#343E19]">
+            &lt; ЯК ЗАФІКСУВАТИ МИШКУ?
           </button>
-          <div class="pt-2">
-            <button type="button" id="hm-start-cal-btn" class="hm-btn-dark">ПОЧАТИ КАЛІБРУВАННЯ</button>
-          </div>
+          <div class="pt-2"><button type="button" id="hm-start-cal-btn" class="hm-btn-dark">ПОЧАТИ КАЛІБРУВАННЯ</button></div>
         </div>
       `;
-      document.getElementById('hm-how-project-btn')?.addEventListener('click', () => goToStep('calc'));
-      document.getElementById('hm-start-cal-btn')?.addEventListener('click', () => goToStep('menu'));
+      $('hm-how-fix-btn')?.addEventListener('click', () => {
+        setFeedback('Закріпіть мишку нерухомо так, щоб нитка проходила повз її датчик. Рух нитки — це рух мишки: вправо X+, вліво X−. Пробіл — почати/завершити вимірювання.', 'info');
+      });
+      $('hm-start-cal-btn')?.addEventListener('click', () => goToStep('menu'));
       return;
     }
 
@@ -526,14 +605,13 @@
           <button type="button" id="hm-create-proj-btn" class="hm-btn-dark mt-1">СТВОРИТИ ПРОЄКТ</button>
         </div>
       `;
-
       body.querySelectorAll('[data-menu-jump]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const target = btn.dataset.menuJump;
           if (target === 'check') {
             setFeedback(
               state.mouseConnected
-                ? 'Мишку виявлено: події руху надходять. Перейдіть до калібрування та натисніть зону запису.'
+                ? 'Мишку виявлено: події руху надходять. Перейдіть до калібрування.'
                 : 'Рух мишки ще не виявлено — порухайте мишкою і натисніть ще раз.',
               state.mouseConnected ? 'success' : 'error'
             );
@@ -542,7 +620,7 @@
           goToStep(target);
         });
       });
-      document.getElementById('hm-create-proj-btn')?.addEventListener('click', () => goToStep('calc'));
+      $('hm-create-proj-btn')?.addEventListener('click', () => goToStep('calc'));
       return;
     }
 
@@ -550,228 +628,311 @@
       body.innerHTML = `
         <div class="space-y-3">
           <div class="text-center"><span class="hm-ornament-title">КАЛІБРУВАННЯ ПРЯЖІ</span></div>
-          <p class="text-xs text-center text-[#343E19] leading-relaxed">
-            Відміряйте 100 см пряжі та проведіть цей відрізок через вимірювач
-          </p>
+          <p class="text-xs text-center text-[#343E19] leading-relaxed">Відміряйте 100 см пряжі та проведіть цей відрізок через вимірювач</p>
           <div class="grid grid-cols-2 gap-2">
-            <input id="hm-yarn-name" type="text" list="hm-yarn-names" value="${escapeText(state.yarnName)}" placeholder="Назва/тип пряжі..." class="p-2 text-xs bg-[#FAF4E8] border border-[#343E19] text-[#343E19]">
+            <input id="hm-yarn-name" type="text" list="hm-yarn-names" value="${escapeText(state.yarnName)}" placeholder="додати назву пряжі..." class="hm-field">
             <datalist id="hm-yarn-names">${state.yarns.map((y) => `<option value="${escapeText(y.name_yarn)}"></option>`).join('')}</datalist>
-            <input id="hm-skein-len" type="number" min="1" max="${LIMITS.maxSkeinLength}" value="${state.skeinMeters}" placeholder="Метрів у мотку" class="p-2 text-xs bg-[#FAF4E8] border border-[#343E19] text-[#343E19]">
+            <input id="hm-skein-len" type="number" min="1" max="${LIMITS.maxSkeinLength}" value="${state.skeinMeters}" placeholder="Кількість метрів у мотку" class="hm-field">
           </div>
-          ${trackerZoneHtml()}
-          <button type="button" id="hm-reset-cm" class="w-full py-1.5 px-2.5 text-xs font-bold bg-[#FAF4E8] border border-[#343E19] text-[#343E19]">Скинути</button>
-          ${meterBoxHtml()}
-          <div class="p-2 bg-[#FAF4E8] border border-[#343E19] text-[11px] text-center text-[#343E19]">
-            Зупиніть запис та натисніть кнопку, щоб запротоколювати калібрування
+          <input id="hm-skein-count" type="number" min="1" max="${LIMITS.maxSkeinCount}" step="1" value="${state.skeinCount}" placeholder="Кількість моткiв" class="hm-field" style="display:block;width:55%;margin:0 auto">
+          <div class="hm-meter-box">
+            <div class="text-[10px] font-bold tracking-widest uppercase text-[#6E6658]">РУХ СЕНСОРА</div>
+            <div id="hm-live-px" class="font-heading font-bold text-xl text-[#343E19]">${Math.round(state.measuredPx)} px</div>
+            <div class="text-[10px] text-emerald-700 font-bold">• Live</div>
           </div>
+          ${trackerZoneHtml(false)}
+          ${SPACE_NOTE}
           <button type="button" id="hm-save-yarn-btn" class="hm-btn-dark">ЗБЕРЕГТИ ПРЯЖУ</button>
         </div>
       `;
-
       bindTracker();
-      document.getElementById('hm-reset-cm')?.addEventListener('click', resetSensorCm);
-      document.getElementById('hm-save-yarn-btn')?.addEventListener('click', () => {
-        const rawName = (document.getElementById('hm-yarn-name')?.value || '').trim();
-        const rawLen = Number(document.getElementById('hm-skein-len')?.value);
-
-        if (!Number.isFinite(rawLen) || rawLen <= 0 || rawLen > LIMITS.maxSkeinLength) {
-          setFeedback(`Вкажіть коректну довжину мотка (від 1 до ${LIMITS.maxSkeinLength} м).`, 'error');
-          return;
-        }
-        stopTracking();
-        if (state.measuredPx < MIN_CALIB_PX) {
-          setFeedback('Замало руху для калібрування: увімкніть запис і проведіть 100 см нитки (мишка вправо, X+).', 'error');
-          return;
-        }
-        state.yarnName = rawName || 'Калібрована пряжа';
-        state.skeinMeters = rawLen;
-        // коефіцієнт = (відстань у пікселях за 100 см) / 100
-        const pxPerCm = state.measuredPx / state.calibrationCm;
-        const px = Math.round(state.measuredPx);
-        setYarnCalibration(state.yarnName, pxPerCm);
-        state.activeYarnKey = yarnKey(state.yarnName);
-        resetSensorCm();
-        setFeedback(
-          `Пряжу «${state.yarnName}» (${state.skeinMeters} м/моток) відкалібровано: ${px} px = ${state.calibrationCm} см → ${pxPerCm.toFixed(2)} px/см.`,
-          'success'
-        );
-      });
+      $('hm-save-yarn-btn')?.addEventListener('click', saveYarn);
       return;
     }
 
     if (state.step === 'stitch') {
-      const stitchOptions = state.stitches.length
-        ? state.stitches
-            .map((s) => `<option value="${s.id_stitch}" ${String(s.id_stitch) === String(state.selectedStitchId) ? 'selected' : ''}>${escapeText(s.name_stitch)}</option>`)
-            .join('')
-        : `<option value="">Стібок (10×2)</option>`;
-
-      const yarnOptions = state.yarns.length
-        ? state.yarns
-            .map((y) => `<option value="${y.id_yarn}" ${String(y.id_yarn) === String(state.selectedYarnId) ? 'selected' : ''}>${escapeText(y.name_yarn)}</option>`)
-            .join('')
-        : `<option value="">Пряжа за замовчуванням</option>`;
+      if (!state.selectedYarnId && state.activeYarnKey) {
+        const y = state.yarns.find((yy) => yarnKey(yy.name_yarn) === state.activeYarnKey);
+        if (y) state.selectedYarnId = String(y.id_yarn);
+      }
+      const opt = (val, label, sel) => `<option value="${val}" ${sel ? 'selected' : ''}>${label}</option>`;
+      const hookOptions =
+        `<option value="" disabled ${state.selectedHook ? '' : 'selected'}>Оберіть гачок</option>` +
+        HOOK_SIZES.map((h) => opt(h, `${h} мм`, String(h) === String(state.selectedHook))).join('');
+      const yarnOptions =
+        `<option value="" disabled ${state.selectedYarnId ? '' : 'selected'}>Оберіть пряжу</option>` +
+        state.yarns.map((y) => opt(y.id_yarn, escapeText(y.name_yarn), String(y.id_yarn) === String(state.selectedYarnId))).join('');
+      const stitchOptions =
+        `<option value="" disabled ${state.selectedStitchId ? '' : 'selected'}>Оберіть стібок</option>` +
+        state.stitches.map((s) => opt(s.id_stitch, escapeText(s.name_stitch), String(s.id_stitch) === String(state.selectedStitchId))).join('');
 
       body.innerHTML = `
         <div class="space-y-3">
-          <div class="text-center"><span class="hm-ornament-title">КАЛІБРУВАННЯ СТІБКА (10×2)</span></div>
-          <p class="text-xs text-center text-[#343E19] leading-relaxed">
-            Встановивши нитку у вимірювач, зв'яжіть 1 ряд з 10 повітряних петель, 2 ряди «Стібка»
-          </p>
+          <div class="text-center"><span class="hm-ornament-title">КАЛІБРУВАННЯ СТІБКА</span></div>
+          <p class="text-xs text-center text-[#343E19] leading-relaxed">Встановивши нитку у вимірювач, зв'яжіть 1 ряд з 10 повітряних петель, 2 ряди «Стібка»</p>
           <div class="grid grid-cols-2 gap-2">
-            <select id="hm-stitch-select" class="p-2 text-xs bg-[#FAF4E8] border border-[#343E19] text-[#343E19]">${stitchOptions}</select>
-            <select id="hm-stitch-yarn-select" class="p-2 text-xs bg-[#FAF4E8] border border-[#343E19] text-[#343E19]">${yarnOptions}</select>
+            <select id="hm-hook-select" class="hm-field">${hookOptions}</select>
+            <select id="hm-stitch-yarn-select" class="hm-field">${yarnOptions}</select>
           </div>
-          ${trackerZoneHtml()}
-          <button type="button" id="hm-reset-stitch-cm" class="w-full py-1.5 px-2.5 text-xs font-bold bg-[#FAF4E8] border border-[#343E19] text-[#343E19]">Скинути (0)</button>
+          <select id="hm-stitch-select" class="hm-field">${stitchOptions}</select>
           ${meterBoxHtml()}
-          <div class="p-2 bg-[#FAF4E8] border border-[#343E19] text-[11px] text-center text-[#343E19]">
-            Зупиніть запис та натисніть кнопку, щоб запротоколювати калібрування
-          </div>
+          ${trackerZoneHtml(true)}
+          ${SPACE_NOTE}
+          <button type="button" id="hm-reset-stitch-cm" class="w-full py-1.5 px-2.5 text-xs font-bold bg-[#FAF4E8] border border-[#343E19] text-[#343E19]">Скинути (0)</button>
           <button type="button" id="hm-save-stitch-btn" class="hm-btn-dark">ЗБЕРЕГТИ СТІБОК</button>
         </div>
       `;
 
-      bindTracker();
-      document.getElementById('hm-reset-stitch-cm')?.addEventListener('click', resetSensorCm);
       const syncStitchYarn = () => {
-        const val = document.getElementById('hm-stitch-yarn-select')?.value;
-        const y = state.yarns.find((yy) => String(yy.id_yarn) === String(val));
+        const y = yarnById($('hm-stitch-yarn-select')?.value);
         if (y) {
           state.selectedYarnId = String(y.id_yarn);
           state.activeYarnKey = yarnKey(y.name_yarn);
         }
       };
       syncStitchYarn();
-      updateLiveReadouts();
-      document.getElementById('hm-stitch-yarn-select')?.addEventListener('change', () => {
-        syncStitchYarn();
-        resetSensorCm();
-      });
-      document.getElementById('hm-save-stitch-btn')?.addEventListener('click', async () => {
-        stopTracking();
-        const stitchId = Number(document.getElementById('hm-stitch-select')?.value);
-        const yarnId = Number(document.getElementById('hm-stitch-yarn-select')?.value);
-
-        if (getMeasuredCm() <= 0) {
-          setFeedback('Спочатку виміряйте зразок: увімкніть запис і порухайте мишкою вправо.', 'error');
-          return;
-        }
-        const sampleCm = getMeasuredCm();
-        const metersPerStitch = Number((sampleCm / 100 / state.stitchSampleCount).toFixed(4));
-
-        if (!db || !stitchId || !yarnId) {
-          setFeedback(`Калібрування стібка збережено локально (~${metersPerStitch} м/стібок).`, 'success');
-          return;
-        }
-
-        const { error } = await db.from('calibration').insert([
-          {
-            id_stitch: stitchId,
-            id_yarn: yarnId,
-            meters_per_stitch: metersPerStitch,
-            sample_meters: Number((sampleCm / 100).toFixed(4)),
-          },
-        ]);
-
-        if (error) {
-          console.error('Помилка запису калібрування:', error);
-          setFeedback(`Помилка запису в БД: ${error.message}`, 'error');
-          return;
-        }
-        setFeedback(`Калібрування стібка записано в БД (${metersPerStitch} м/стібок)!`, 'success');
-      });
+      bindTracker();
+      $('hm-stitch-yarn-select')?.addEventListener('change', () => { syncStitchYarn(); resetSensor(); });
+      $('hm-hook-select')?.addEventListener('change', (e) => { state.selectedHook = e.target.value; });
+      $('hm-stitch-select')?.addEventListener('change', (e) => { state.selectedStitchId = e.target.value; });
+      $('hm-reset-stitch-cm')?.addEventListener('click', resetSensor);
+      $('hm-save-stitch-btn')?.addEventListener('click', saveStitchCalibration);
       return;
     }
 
     if (state.step === 'calc') {
-      const yarnOptions = state.yarns.length
-        ? state.yarns
-            .map((y) => `<option value="${y.id_yarn}" ${String(y.id_yarn) === String(state.calcYarnId) ? 'selected' : ''}>${escapeText(y.name_yarn)} (${y.skein_length || 100} м)</option>`)
-            .join('')
-        : `<option value="">Оберіть пряжу</option>`;
+      const yarnOptions =
+        `<option value="" disabled ${state.calcYarnId ? '' : 'selected'}>Оберіть пряжу</option>` +
+        state.yarns
+          .map((y) => `<option value="${y.id_yarn}" ${String(y.id_yarn) === String(state.calcYarnId) ? 'selected' : ''}>${escapeText(y.name_yarn)} (${y.skein_length} м)</option>`)
+          .join('');
 
       body.innerHTML = `
         <div class="space-y-3">
           <div class="text-center"><span class="hm-ornament-title">РОЗРАХУНОК ПРЯЖІ</span></div>
-          <p class="text-xs text-center text-[#343E19] leading-relaxed">
-            Вимірювач зараз порахує скільки потрібно буде пряжі на проєкт «${escapeText(state.patternName)}»
-          </p>
-          <select id="hm-calc-yarn-select" class="w-full p-2 text-xs bg-[#FAF4E8] border border-[#343E19] text-[#343E19]">${yarnOptions}</select>
+          <p class="text-xs text-center text-[#343E19] leading-relaxed">Вимірювач зараз порахує скільки потрібно буде пряжі на проєкт «${escapeText(state.patternName)}»</p>
+          <select id="hm-calc-yarn-select" class="hm-field">${yarnOptions}</select>
           <button type="button" id="hm-calc-run-btn" class="hm-btn-dark">РОЗРАХУВАТИ ПРЯЖУ ДЛЯ «СХЕМИ»</button>
           <div class="hm-meter-box">
             <div class="text-[10px] font-bold tracking-widest uppercase text-[#6E6658]">ПРЯЖІ ПОТРІБНО</div>
-            <div id="hm-calc-result" class="font-heading font-bold text-2xl text-[#343E19]">${state.calculatedMeters} m / ${state.calculatedSkeins} моток</div>
+            <div id="hm-calc-result" class="font-heading font-bold text-2xl text-[#343E19]">${state.calculatedMeters} m / ${state.calculatedSkeins} ${skeinWord(state.calculatedSkeins)}</div>
             <div id="hm-calc-status" class="text-xs font-bold text-emerald-700">${escapeText(state.calcStatusText)}</div>
           </div>
           <button type="button" id="hm-save-calc-btn" class="hm-btn-dark">ЗБЕРЕГТИ РОЗРАХУНОК У ПРОЄКТ</button>
         </div>
       `;
-
-      document.getElementById('hm-calc-run-btn')?.addEventListener('click', () => {
-        const chosenYarn = state.yarns.find(
-          (y) => String(y.id_yarn) === String(document.getElementById('hm-calc-yarn-select')?.value)
-        );
-        if (chosenYarn) {
-          state.calcYarnId = String(chosenYarn.id_yarn);
-          state.activeYarnKey = yarnKey(chosenYarn.name_yarn);
-        }
-        const perSkein = safeNum(chosenYarn?.skein_length, state.skeinMeters || 100, 10, LIMITS.maxSkeinLength);
-        const availableMeters = chosenYarn
-          ? safeNum(chosenYarn.skein_length, 0) * safeNum(chosenYarn.skein_count, 0)
-          : perSkein * safeNum(state.skeinCount, 1);
-
-        const neededMeters = 200;
-        const neededSkeins = Math.max(1, Math.ceil(neededMeters / perSkein));
-        state.calculatedMeters = neededMeters;
-        state.calculatedSkeins = neededSkeins;
-        state.calcStatusText =
-          availableMeters >= neededMeters
-            ? 'Вам вистачає!'
-            : `Не вистачає ~${Math.max(0, Math.round(neededMeters - availableMeters))} м`;
-
-        document.getElementById('hm-calc-result').textContent = `${neededMeters} m / ${neededSkeins} моток`;
-        document.getElementById('hm-calc-status').textContent = state.calcStatusText;
-      });
-
-      document.getElementById('hm-save-calc-btn')?.addEventListener('click', () => {
-        setFeedback(`Розрахунок (${state.calculatedMeters} м) збережено для проєкту.`, 'success');
-      });
+      $('hm-calc-run-btn')?.addEventListener('click', runCalculation);
+      $('hm-save-calc-btn')?.addEventListener('click', saveCalculation);
       return;
     }
 
     if (state.step === 'actual') {
+      const py = yarnById(state.calcYarnId);
+      if (py) state.activeYarnKey = yarnKey(py.name_yarn);
+
       body.innerHTML = `
         <div class="space-y-3">
           <div class="text-center"><span class="hm-ornament-title">ФАКТИЧНА ВИТРАТА ПРЯЖІ</span></div>
-          <p class="text-xs text-center text-[#343E19] leading-relaxed">
-            Вимірювач може помилятися, тому тут ми показуємо фактичну витрату пряжі
-          </p>
+          <p class="text-xs text-center text-[#343E19] leading-relaxed">Вимірювач може помилятися, тому тут ми показуємо фактичну витрату пряжі</p>
           ${meterBoxHtml()}
-          ${trackerZoneHtml()}
+          ${trackerZoneHtml(true)}
+          ${SPACE_NOTE}
           <div class="grid grid-cols-2 gap-2 text-center">
             <div class="bg-[#FAF4E8] border border-[#D9B868] p-2">
               <div class="text-[10px] font-bold uppercase text-[#6E6658]">ВИКОРИСТАНО</div>
-              <div id="hm-used-val" class="font-heading font-bold text-lg text-[#343E19]">${state.usedMeters} m</div>
-              <div class="text-[11px] font-bold text-[#343E19]">1 моток</div>
+              <div id="hm-used-val" class="font-heading font-bold text-lg text-[#343E19]"></div>
+              <div id="hm-used-sk" class="text-[11px] font-bold text-[#343E19]"></div>
             </div>
             <div class="bg-[#FAF4E8] border border-[#D9B868] p-2">
               <div class="text-[10px] font-bold uppercase text-[#6E6658]">ЗАЛИШОК</div>
-              <div id="hm-rem-val" class="font-heading font-bold text-lg text-[#343E19]">0 m</div>
-              <div class="text-[11px] font-bold text-[#343E19]">0 мотків</div>
+              <div id="hm-rem-val" class="font-heading font-bold text-lg text-[#343E19]"></div>
+              <div id="hm-rem-sk" class="text-[11px] font-bold text-[#343E19]"></div>
             </div>
           </div>
-          <button type="button" id="hm-save-actual-btn" class="hm-btn-dark">ЗБЕРЕГТИ ВИТРАТУ У ПРОЄКТ</button>
+          <button type="button" id="hm-save-actual-btn" class="hm-btn-dark">ЗБЕРЕГТИ ВИТРАТУ У «ПРОЄКТ»</button>
         </div>
       `;
-
       bindTracker();
-      document.getElementById('hm-save-actual-btn')?.addEventListener('click', () => {
-        stopTracking();
-        setFeedback('Фактичну витрату зафіксовано у проєкті.', 'success');
-      });
+      $('hm-save-actual-btn')?.addEventListener('click', saveActual);
     }
   }
+
+  // ───────────────────────── ДІЇ (БД) ─────────────────────────
+
+  async function saveYarn() {
+    const name = ($('hm-yarn-name')?.value || '').trim();
+    const len = Number($('hm-skein-len')?.value);
+    const count = Number($('hm-skein-count')?.value);
+
+    if (!name) return setFeedback('Додайте назву пряжі.', 'error');
+    if (!Number.isFinite(len) || len <= 0 || len > LIMITS.maxSkeinLength)
+      return setFeedback(`Вкажіть коректну кількість метрів у мотку (1–${LIMITS.maxSkeinLength}).`, 'error');
+    if (!Number.isInteger(count) || count < 1 || count > LIMITS.maxSkeinCount)
+      return setFeedback(`Вкажіть кількість моткiв (ціле число 1–${LIMITS.maxSkeinCount}).`, 'error');
+
+    stopTracking();
+    if (state.measuredPx < MIN_CALIB_PX)
+      return setFeedback('Замало руху: почніть вимірювання (пробіл), проведіть 100 см нитки та зупиніть вимірювання.', 'error');
+
+    // коефіцієнт = (виміряні пікселі) / 100 — користувач сам відміряв 100 см
+    const pxPerCm = state.measuredPx / state.calibrationCm;
+    state.yarnName = name;
+    state.skeinMeters = len;
+    state.skeinCount = count;
+    setYarnCalibration(name, pxPerCm);
+    state.activeYarnKey = yarnKey(name);
+    resetSensor();
+
+    const user = getCurrentUser();
+    if (!db || !user?.id_user) {
+      renderStep();
+      return setFeedback(`Коефіцієнт ${pxPerCm.toFixed(2)} px/см збережено локально. Увійдіть в акаунт, щоб записати пряжу в БД.`, 'info');
+    }
+
+    const existing = state.yarns.find((y) => yarnKey(y.name_yarn) === yarnKey(name));
+    let error;
+    if (existing) {
+      ({ error } = await db.from('yarn').update({ skein_length: len, skein_count: count }).eq('id_yarn', existing.id_yarn));
+    } else {
+      ({ error } = await db.from('yarn').insert([
+        { name_yarn: name, skein_length: Math.round(len), skein_count: count, thickness_category: DEFAULT_THICKNESS_CATEGORY, id_user: Number(user.id_user) },
+      ]));
+    }
+    if (error) return dbError(error);
+
+    await loadReferenceData();
+    renderStep();
+    setFeedback(`Пряжу «${name}» ${existing ? 'оновлено' : 'додано'}. Коефіцієнт: ${pxPerCm.toFixed(2)} px/см.`, 'success');
+  }
+
+  async function saveStitchCalibration() {
+    stopTracking();
+    const hook = Number($('hm-hook-select')?.value);
+    const yarnId = Number($('hm-stitch-yarn-select')?.value);
+    const stitchId = Number($('hm-stitch-select')?.value);
+
+    if (!hook) return setFeedback('Оберіть гачок.', 'error');
+    if (!yarnId) return setFeedback('Оберіть пряжу.', 'error');
+    if (!stitchId) return setFeedback('Оберіть стібок.', 'error');
+
+    const yarn = yarnById(yarnId);
+    if (!hasCalibration(yarnKey(yarn?.name_yarn)))
+      return setFeedback('Для цієї пряжі ще немає коефіцієнта: спершу пройдіть «Калібрування пряжі».', 'error');
+
+    const sampleCm = getMeasuredCm();
+    if (sampleCm <= 0) return setFeedback('Спочатку виміряйте зразок: пробіл, рух мишки вправо, пробіл.', 'error');
+
+    const smPerStitch = Number((sampleCm / state.stitchSampleCount).toFixed(4));
+    const pixelPerSm = Number(getPxPerCm().toFixed(4));
+
+    if (!db) return setFeedback(`Збережено локально (~${smPerStitch} см/стібок): немає зʼєднання з БД.`, 'info');
+
+    const { data: found, error: e1 } = await db
+      .from('calibration')
+      .select('id_calibration')
+      .eq('id_yarn', yarnId)
+      .eq('id_stitch', stitchId)
+      .eq('hook_size', hook)
+      .maybeSingle();
+    if (e1) return dbError(e1);
+
+    const row = { hook_size: hook, pixel_per_sm: pixelPerSm, sm_per_stitch: smPerStitch, id_yarn: yarnId, id_stitch: stitchId, last_check_date: new Date().toISOString().slice(0, 10) };
+    const { error } = found
+      ? await db.from('calibration').update(row).eq('id_calibration', found.id_calibration)
+      : await db.from('calibration').insert([row]);
+    if (error) return dbError(error);
+
+    setFeedback(`Калібрування записано в БД: ${smPerStitch} см/стібок, ${pixelPerSm} px/см, гачок ${hook} мм.`, 'success');
+  }
+
+  async function runCalculation() {
+    const yarn = yarnById($('hm-calc-yarn-select')?.value);
+    if (!yarn) return setFeedback('Оберіть пряжу.', 'error');
+    state.calcYarnId = String(yarn.id_yarn);
+    state.activeYarnKey = yarnKey(yarn.name_yarn);
+    if (!db) return setFeedback('Немає зʼєднання з БД.', 'error');
+    if (!state.patternId) return setFeedback('Схему не обрано: відкрийте віджет зі сторінки схеми.', 'error');
+
+    try {
+      const { data: secs, error: e1 } = await db.from('section').select('id_section').eq('id_pattern', Number(state.patternId));
+      if (e1) throw e1;
+      const secIds = (secs || []).map((s) => s.id_section);
+      if (!secIds.length) return setFeedback('У цієї схеми немає секцій для розрахунку.', 'error');
+
+      const { data: ss, error: e2 } = await db.from('section_stitch').select('id_stitch, stitch_count').in('id_section', secIds);
+      if (e2) throw e2;
+      const counts = {};
+      (ss || []).forEach((r) => { counts[r.id_stitch] = (counts[r.id_stitch] || 0) + safeNum(r.stitch_count, 0, 0, 1e7); });
+      const stitchIds = Object.keys(counts).map(Number);
+      if (!stitchIds.length) return setFeedback('У схемі не вказано кількість стібків.', 'error');
+
+      const { data: cals, error: e3 } = await db
+        .from('calibration')
+        .select('id_stitch, sm_per_stitch, last_check_date')
+        .eq('id_yarn', yarn.id_yarn)
+        .in('id_stitch', stitchIds)
+        .order('last_check_date', { ascending: false });
+      if (e3) throw e3;
+      const smPer = {};
+      (cals || []).forEach((c) => { if (!(c.id_stitch in smPer)) smPer[c.id_stitch] = c.sm_per_stitch; });
+      if (!Object.keys(smPer).length) return setFeedback('Для цієї пряжі немає калібрування стібків схеми (крок 3).', 'error');
+
+      let totalCm = 0;
+      const missing = [];
+      stitchIds.forEach((id) => {
+        if (smPer[id] > 0) totalCm += counts[id] * smPer[id];
+        else missing.push(state.stitches.find((s) => s.id_stitch === id)?.name_stitch || `#${id}`);
+      });
+
+      const perSkein = safeNum(yarn.skein_length, 100, 1, LIMITS.maxSkeinLength);
+      const available = perSkein * safeNum(yarn.skein_count, 0);
+      const needed = Number((totalCm / 100).toFixed(1));
+      state.calculatedMeters = needed;
+      state.calculatedSkeins = Math.max(1, Math.ceil(needed / perSkein));
+      state.calcDone = true;
+      state.calcStatusText = available >= needed ? 'Вам вистачає!' : `Не вистачає ~${Math.ceil(needed - available)} м`;
+
+      $('hm-calc-result').textContent = `${needed} m / ${state.calculatedSkeins} ${skeinWord(state.calculatedSkeins)}`;
+      $('hm-calc-status').textContent = state.calcStatusText;
+      if (missing.length) setFeedback(`Розрахунок неповний: немає калібрування для стібків — ${missing.join(', ')}.`, 'error');
+      else setFeedback('', 'info');
+    } catch (err) {
+      dbError(err);
+    }
+  }
+
+  async function saveCalculation() {
+    const yarnId = Number(state.calcYarnId);
+    if (!state.calcDone || state.calculatedMeters <= 0) return setFeedback('Спочатку розрахуйте пряжу.', 'error');
+    if (!db || !yarnId || !state.patternId) return setFeedback('Потрібні підключення до БД, схема та пряжа.', 'error');
+
+    if (state.projectId) {
+      const { error } = await db.from('project').update({ forecast_length: state.calculatedMeters, id_yarn: yarnId }).eq('id_project', Number(state.projectId));
+      if (error) return dbError(error);
+    } else {
+      const { data, error } = await db
+        .from('project')
+        .insert([{ current_section_number: 1, current_row: 1, forecast_length: state.calculatedMeters, project_status: PROJECT_STATUS_ACTIVE, id_yarn: yarnId, id_pattern: Number(state.patternId) }])
+        .select('id_project')
+        .single();
+      if (error) return dbError(error);
+      state.projectId = data.id_project;
+    }
+    setFeedback(`Розрахунок (${state.calculatedMeters} м) збережено у проєкті.`, 'success');
+  }
+
+  async function saveActual() {
+    stopTracking();
+    if (!db || !state.projectId) return setFeedback('Спочатку збережіть розрахунок у проєкт (крок 4).', 'error');
+    const total = Number((state.usedMeters + getMeasuredCm() / 100).toFixed(2));
+    const { error } = await db.from('project').update({ actual_length: total }).eq('id_project', Number(state.projectId));
+    if (error) return dbError(error);
+    state.usedMeters = total;
+    resetSensor();
+    setFeedback(`Фактичну витрату (${total} м) записано у проєкт.`, 'success');
+  }
+
+  // ───────────────────────── КЕРУВАННЯ ВІДЖЕТОМ ─────────────────────────
 
   function goToStep(stepName) {
     if (!STEPS.includes(stepName)) return;
@@ -783,18 +944,16 @@
 
   async function openWidget(options = {}) {
     if (options.patternId) state.patternId = Number(options.patternId);
-    if (options.step && STEPS.includes(options.step)) {
-      state.step = options.step;
-    } else if (options.step === 'project') {
-      state.step = 'calc';
-    }
+    if (options.projectId) state.projectId = Number(options.projectId);
+    if (options.step && STEPS.includes(options.step)) state.step = options.step;
+    else if (options.step === 'project') state.step = 'calc';
 
     injectStylesAndDom();
     state.isOpen = true;
-    document.getElementById('hachok-measurer-drawer')?.classList.remove('hidden');
-    document.getElementById('hachok-measurer-fab')?.setAttribute('aria-expanded', 'true');
+    $('hachok-measurer-drawer')?.classList.remove('hidden');
+    $('hachok-measurer-fab')?.setAttribute('aria-expanded', 'true');
 
-    renderStep(); // одразу показуємо UI, дані з БД підтягнуться далі
+    renderStep();
     await loadReferenceData();
     renderStep();
   }
@@ -802,31 +961,26 @@
   function closeWidget() {
     stopTracking();
     state.isOpen = false;
-    document.getElementById('hachok-measurer-drawer')?.classList.add('hidden');
-    document.getElementById('hachok-measurer-fab')?.setAttribute('aria-expanded', 'false');
+    $('hachok-measurer-drawer')?.classList.add('hidden');
+    $('hachok-measurer-fab')?.setAttribute('aria-expanded', 'false');
   }
 
-  window.addEventListener('hachok:open-measurer', (e) => {
-    openWidget(e.detail || {});
-  });
+  window.addEventListener('hachok:open-measurer', (e) => openWidget(e.detail || {}));
 
   window.HachokMeasurerWidget = {
     open: openWidget,
     close: closeWidget,
     goToStep,
-    simulatePulse: applySensorDeltaCm, // знак зберігається: + вправо, - вліво
+    simulatePulse: applySensorDeltaCm,
     startTracking,
     stopTracking,
-    reset: resetSensorCm,
-    // вручну задати коефіцієнт (px/см) для пряжі
+    reset: resetSensor,
     setPxPerCm(v, yarnName) {
       setYarnCalibration(yarnName, v);
       if (yarnName) state.activeYarnKey = yarnKey(yarnName);
       updateLiveReadouts();
     },
-    getCalibrations() {
-      return { ...state.calibrations };
-    },
+    getCalibrations: () => ({ ...state.calibrations }),
   };
 
   document.addEventListener('DOMContentLoaded', injectStylesAndDom);
