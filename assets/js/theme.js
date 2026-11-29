@@ -142,13 +142,25 @@
       }
 
       /* Картуші та орнаментні заголовки: темний фон + світлий молочний текст */
-      html[data-theme="dark"] .cartouche-header,
-      html[data-theme="dark"] .cartouche-header *,
-      html[data-theme="dark"] .hm-ornament-title,
-      html[data-theme="dark"] .hm-ornament-title * {
-        background-color: var(--hm-bg-dark) !important;
+  html[data-theme="dark"] .cartouche-header {
+        background-color: transparent !important;
+        background: transparent !important;
+      }
+
+      html[data-theme="dark"] .cartouche-header::before,
+      html[data-theme="dark"] .cartouche-header::after {
+        border-color: var(--hm-text-light) !important;
+        filter: invert(1) hue-rotate(180deg);
+      }
+
+      html[data-theme="dark"] .cartouche-header h2,
+      html[data-theme="dark"] .cartouche-header .cartouche-title,
+      html[data-theme="dark"] .cartouche-header span,
+      html[data-theme="dark"] .cartouche-header a {
+        background-color: #161D10 !important;
         color: var(--hm-text-light) !important;
-        border-color: var(--hm-gold) !important;
+        border-color: var(--hm-text-light) !important;
+        box-shadow: inset 0 0 0 2px rgba(242, 232, 213, 0.45) !important;
       }
 
       /* Золоті кнопки: темний текст для чіткого контрасту */
