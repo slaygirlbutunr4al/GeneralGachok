@@ -30,6 +30,8 @@
 
   const HOOK_SIZES = [1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 2.75, 3.0, 3.25, 3.5, 3.75, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 8.0, 9.0, 10.0];
 
+  const LOGO_SRC = 'assets/icons/logo.svg'; // іконка на заставці (шлях від кореня сайту)
+
   const MIN_CALIB_PX = 20;
   const CALIB_STORAGE_KEY = 'hachok_px_per_cm_v1';
 
@@ -327,6 +329,10 @@
     box.textContent = msg;
   }
 
+  function notifyDataUpdated() {
+    window.dispatchEvent(new CustomEvent('hachok:data-updated'));
+  }
+
   function dbError(err) {
     console.error('Помилка БД:', err);
     setFeedback(`Помилка запису в БД: ${err?.message || err}`, 'error');
@@ -572,9 +578,8 @@
     if (state.step === 'splash') {
       body.innerHTML = `
         <div class="text-center space-y-3 py-2">
-          <div class="w-24 h-24 mx-auto rounded-full border-2 border-[#343E19] bg-[#FAF4E8] flex flex-col items-center justify-center text-[#343E19] shadow-sm">
-            <i class="fas fa-hat-wizard text-2xl text-[#343E19]" aria-hidden="true"></i>
-            <span class="text-[10px] font-bold tracking-widest mt-1">ГЕНЕРАЛ</span>
+          <div class="w-24 h-24 mx-auto rounded-full border-2 border-[#343E19] bg-[#FAF4E8] flex items-center justify-center overflow-hidden shadow-sm">
+            <img src="${LOGO_SRC}" alt="Генерал Гачок" class="w-16 h-16 object-contain">
           </div>
           <h3 class="font-heading font-bold text-2xl tracking-widest uppercase text-[#343E19]">НИТКОВИМІРЮВАЧ</h3>
           <button type="button" id="hm-how-fix-btn" class="px-3 py-1 bg-[#FAF4E8] border border-[#343E19] text-[11px] font-bold uppercase text-[#343E19]">
@@ -790,16 +795,22 @@
     }
 
     const existing = state.yarns.find((y) => yarnKey(y.name_yarn) === yarnKey(name));
-    let error;
+    const lenInt = Math.round(len); // skein_length в БД — integer
+    let res;
     if (existing) {
-      ({ error } = await db.from('yarn').update({ skein_length: len, skein_count: count }).eq('id_yarn', existing.id_yarn));
+      res = await db.from('yarn').update({ skein_length: lenInt, skein_count: count }).eq('id_yarn', existing.id_yarn).select('id_yarn');
     } else {
-      ({ error } = await db.from('yarn').insert([
-        { name_yarn: name, skein_length: Math.round(len), skein_count: count, thickness_category: DEFAULT_THICKNESS_CATEGORY, id_user: Number(user.id_user) },
-      ]));
+      res = await db
+        .from('yarn')
+        .insert([{ name_yarn: name, skein_length: lenInt, skein_count: count, thickness_category: DEFAULT_THICKNESS_CATEGORY, id_user: Number(user.id_user) }])
+        .select('id_yarn');
     }
-    if (error) return dbError(error);
+    if (res.error) return dbError(res.error);
+    // RLS без потрібної політики часто не дає помилки, а просто не змінює жодного рядка
+    if (!res.data || !res.data.length)
+      return setFeedback('БД не записала пряжу (0 рядків): перевірте RLS-політики таблиці yarn (insert/update/select).', 'error');
 
+    notifyDataUpdated();
     await loadReferenceData();
     renderStep();
     setFeedback(`Пряжу «${name}» ${existing ? 'оновлено' : 'додано'}. Коефіцієнт: ${pxPerCm.toFixed(2)} px/см.`, 'success');
@@ -842,6 +853,7 @@
       : await db.from('calibration').insert([row]);
     if (error) return dbError(error);
 
+    notifyDataUpdated();
     setFeedback(`Калібрування записано в БД: ${smPerStitch} см/стібок, ${pixelPerSm} px/см, гачок ${hook} мм.`, 'success');
   }
 
@@ -918,6 +930,7 @@
       if (error) return dbError(error);
       state.projectId = data.id_project;
     }
+    notifyDataUpdated();
     setFeedback(`Розрахунок (${state.calculatedMeters} м) збережено у проєкті.`, 'success');
   }
 
@@ -929,6 +942,7 @@
     if (error) return dbError(error);
     state.usedMeters = total;
     resetSensor();
+    notifyDataUpdated();
     setFeedback(`Фактичну витрату (${total} м) записано у проєкт.`, 'success');
   }
 
@@ -945,8 +959,10 @@
   async function openWidget(options = {}) {
     if (options.patternId) state.patternId = Number(options.patternId);
     if (options.projectId) state.projectId = Number(options.projectId);
-    if (options.step && STEPS.includes(options.step)) state.step = options.step;
-    else if (options.step === 'project') state.step = 'calc';
+    // псевдоніми кроків, якими користується profile.js
+    const STEP_ALIASES = { project: 'calc', tracking: 'actual', 'mouse-check': 'menu' };
+    const wanted = STEP_ALIASES[options.step] || options.step;
+    if (wanted && STEPS.includes(wanted)) state.step = wanted;
 
     injectStylesAndDom();
     state.isOpen = true;

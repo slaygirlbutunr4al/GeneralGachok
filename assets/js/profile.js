@@ -41,23 +41,11 @@ let userProjects = [];
 // ГЛОБАЛЬНИЙ ВИКЛИК СТІКІ-ВІДЖЕТА МАЙСТРА
 // ==========================================
 window.openMeasurerWidget = function openMeasurerWidget(options = { step: 'menu' }) {
-  // Надсилаємо подію для майбутнього стікі-віджета (який слухатиме її на будь-якій сторінці)
-  window.dispatchEvent(new CustomEvent('hachok:open-measurer', { detail: options }));
-
-  // Якщо сам віджет уже підключений — відкриваємо його напряму
-  if (window.HachokMeasurerWidget && typeof window.HachokMeasurerWidget.open === 'function') {
+  if (window.HachokMeasurerWidget?.open) {
     window.HachokMeasurerWidget.open(options);
     return;
   }
-
-  // Тимчасова підказка, поки інтерактивний віджет у розробці
-  const toast = document.getElementById('measurer-toast');
-  const toastText = document.getElementById('measurer-toast-text');
-  if (!toast || !toastText) return;
-
-  const stepLabel = WIZARD_STEP_NAMES[options.step] || WIZARD_STEP_NAMES.menu;
-  toastText.textContent = `Обрано режим: «${stepLabel}». Інтерактивний стікі-віджет буде підключено в наступній лабораторній.`;
-  toast.classList.remove('hidden');
+  window.dispatchEvent(new CustomEvent('hachok:open-measurer', { detail: options }));
 };
 
 // Перевірка авторизації
