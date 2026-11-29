@@ -3,6 +3,9 @@ const SUPABASE_ANON_KEY = 'sb_publishable_lkqx0Wf0GyBdsd4u69Sryg_BELv1YHM';
 
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+// !!! Назва сторінки «Робочий простір» (відкривається як …html?project=ID)
+const WORKSPACE_PAGE = 'workspace.html';
+
 const CATEGORY_LABELS = {
   1: 'ІГРАШКИ',
   2: 'ОДЯГ',
@@ -19,15 +22,6 @@ const THICKNESS_LABELS = {
   5: 'Плюшева (Super Bulky)',
 };
 
-const WIZARD_STEP_NAMES = {
-  menu: 'Головне меню вимірювача',
-  'mouse-check': '1. Перевірка підключення мишки',
-  yarn: '2. Калібрування пряжі',
-  stitch: '3. Калібрування стібка (10×2)',
-  project: '4. Розрахунок пряжі та створення проєкту',
-  tracking: '5. Відслідковування фактичної довжини',
-};
-
 const MONTHS_UA_GENITIVE = [
   'січня', 'лютого', 'березня', 'квітня', 'травня', 'червня',
   'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня',
@@ -41,10 +35,12 @@ let userProjects = [];
 // ГЛОБАЛЬНИЙ ВИКЛИК СТІКІ-ВІДЖЕТА МАЙСТРА
 // ==========================================
 window.openMeasurerWidget = function openMeasurerWidget(options = { step: 'menu' }) {
-  if (window.HachokMeasurerWidget?.open) {
+  // Віджет підключений — відкриваємо напряму (без дубля події)
+  if (window.HachokMeasurerWidget && typeof window.HachokMeasurerWidget.open === 'function') {
     window.HachokMeasurerWidget.open(options);
     return;
   }
+  // Інакше віджет відкриє себе сам, щойно завантажиться і почує подію
   window.dispatchEvent(new CustomEvent('hachok:open-measurer', { detail: options }));
 };
 
@@ -198,7 +194,7 @@ async function loadUserProjects(userId) {
         name_pattern,
         product_category,
         image_url,
-        section ( row_count_ )
+        section ( row_count_, section_order )
       )
     `)
     .eq('yarn.id_user', userId)
@@ -218,12 +214,18 @@ function buildProjectCard(proj) {
   const yarn = proj.yarn || {};
   const categoryLabel = CATEGORY_LABELS[pat.product_category] || 'СХЕМА';
 
+  // current_row рахується в межах поточної секції, тому додаємо рядки попередніх секцій
   const sections = pat.section || [];
   const totalRows = sections.reduce((sum, s) => sum + (Number(s.row_count_) || 0), 0) || 1;
+  const currentSection = Number(proj.current_section_number) || 1;
   const currentRow = Number(proj.current_row) || 0;
+  const rowsDone =
+    sections
+      .filter((s) => (Number(s.section_order) || 0) < currentSection)
+      .reduce((sum, s) => sum + (Number(s.row_count_) || 0), 0) + currentRow;
   const percent = proj.project_status === 3
     ? 100
-    : Math.min(100, Math.round((currentRow / totalRows) * 100));
+    : Math.min(100, Math.round((rowsDone / totalRows) * 100));
 
   const yarnTotalM = (Number(yarn.skein_count) || 0) * (Number(yarn.skein_length) || 0);
   const usedM = Number(proj.actual_length) || 0;
@@ -249,7 +251,7 @@ function buildProjectCard(proj) {
 
         <div class="space-y-1.5">
           <div class="flex justify-between text-xs text-hachok-dark font-medium">
-            <span>Рядок ${currentRow} з ${totalRows}</span>
+            <span>Рядок ${rowsDone} з ${totalRows}</span>
             <span>${percent}%</span>
           </div>
           <div class="w-full h-3 bg-parchment-card border border-hachok-dark/30 rounded-full overflow-hidden">
@@ -258,14 +260,14 @@ function buildProjectCard(proj) {
         </div>
 
         <ul class="text-xs text-hachok-muted space-y-1">
-          <li class="flex items-center gap-2"><i class="fas fa-layer-group" aria-hidden="true"></i> Секція №${proj.current_section_number || 1}</li>
+          <li class="flex items-center gap-2"><i class="fas fa-layer-group" aria-hidden="true"></i> Секція №${currentSection}</li>
           <li class="flex items-center gap-2"><i class="fas fa-fill-drip" aria-hidden="true"></i> Пряжа: ${yarn.name_yarn || 'Не вказано'} (залишок ~${leftM}м)</li>
         </ul>
 
         <div class="flex items-center gap-3 pt-2">
-          <button type="button" onclick="openMeasurerWidget({ step: 'tracking', projectId: ${proj.id_project} })" class="flex-grow py-2.5 px-4 bg-hachok-gold text-hachok-dark font-heading font-bold text-center text-xs sm:text-sm uppercase tracking-wider border border-hachok-gold hover:bg-hachok-gold-hover transition-colors shadow-sm">
+          <a href="${WORKSPACE_PAGE}?project=${proj.id_project}" class="flex-grow inline-flex items-center justify-center py-2.5 px-4 bg-hachok-gold text-hachok-dark font-heading font-bold text-center text-xs sm:text-sm uppercase tracking-wider border border-hachok-gold hover:bg-hachok-gold-hover transition-colors shadow-sm">
             Продовжити в'язати
-          </button>
+          </a>
           <a href="pattern.html?id=${pat.id_pattern || ''}" class="py-2.5 px-4 bg-white text-hachok-dark font-heading font-bold text-center text-xs sm:text-sm uppercase tracking-wider border border-hachok-dark hover:bg-parchment-bg transition-colors">
             Деталі
           </a>
