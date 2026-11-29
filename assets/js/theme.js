@@ -6,6 +6,7 @@
 
   const STORAGE_KEY = 'hachok_theme_mode_v1'; // 'light' | 'dark'
   const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
   function getSavedTheme() {
     try {
@@ -38,6 +39,7 @@
         --hm-text-dark: #343E19;
         --hm-text-muted: #524C41;
         --hm-text-light: #FAF4E8;
+        --hm-text-cream: #F2E8D5;
         --hm-gold: #D9B868;
         --hm-border-dark: #343E19;
       }
@@ -49,16 +51,17 @@
         --hm-bg-dark: #0F130C;
         --hm-bg-dark-deep: #090C07;
         --hm-text-main: #F2E8D5;
-        --hm-text-dark: #E8DEC7;
-        --hm-text-muted: #C2B89E;
-        --hm-text-light: #F2E8D5;
+        --hm-text-dark: #FAF4E8;
+        --hm-text-muted: #D8CEB8;
+        --hm-text-light: #FAF4E8;
+        --hm-text-cream: #F2E8D5;
         --hm-gold: #D9B868;
         --hm-border-dark: #D9B868;
       }
 
       /* Плавний перехід кольорів для всіх елементів */
       body, header, footer, section, article, aside, nav,
-      div, button, a, input, textarea, select {
+      div, button, a, input, textarea, select, h1, h2, h3, h4, p, span, label {
         transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
       }
 
@@ -75,24 +78,24 @@
       /* Глобальний обмін фонів та тексту у темній темі (золото лишається) */
       html[data-theme="dark"] body {
         background-color: var(--hm-bg-page) !important;
-        color: var(--hm-text-main) !important;
+        color: var(--hm-text-light) !important;
       }
 
       html[data-theme="dark"] .bg-parchment-bg,
       html[data-theme="dark"] .bg-\\[\\#E8DEC8\\],
       html[data-theme="dark"] .bg-\\[\\#EFE4CF\\] {
         background-color: var(--hm-bg-page) !important;
-        color: var(--hm-text-main) !important;
+        color: var(--hm-text-light) !important;
       }
 
       html[data-theme="dark"] .bg-parchment-card {
         background-color: var(--hm-bg-card) !important;
-        color: var(--hm-text-main) !important;
+        color: var(--hm-text-light) !important;
       }
 
       html[data-theme="dark"] .bg-white {
         background-color: var(--hm-bg-surface) !important;
-        color: var(--hm-text-main) !important;
+        color: var(--hm-text-light) !important;
       }
 
       html[data-theme="dark"] header,
@@ -107,31 +110,58 @@
         background-color: var(--hm-bg-dark-deep) !important;
       }
 
+      /* Молочно-білий текст на темному фоні у темній темі (1-й і 2-й скріни) */
       html[data-theme="dark"] .text-hachok-dark,
-      html[data-theme="dark"] .text-hachok-text {
-        color: var(--hm-text-main) !important;
-      }
-
+      html[data-theme="dark"] .text-hachok-text,
       html[data-theme="dark"] .text-hachok-muted,
-      html[data-theme="dark"] .text-stone-300 {
-        color: var(--hm-text-muted) !important;
+      html[data-theme="dark"] .text-stone-300,
+      html[data-theme="dark"] h1,
+      html[data-theme="dark"] h2,
+      html[data-theme="dark"] h3,
+      html[data-theme="dark"] h4,
+      html[data-theme="dark"] label {
+        color: var(--hm-text-light) !important;
       }
 
       html[data-theme="dark"] .border-hachok-dark {
         border-color: var(--hm-gold) !important;
       }
 
+      /* Поля пошуку та вводу: молочно-білий текст і placeholder */
       html[data-theme="dark"] input,
       html[data-theme="dark"] textarea,
       html[data-theme="dark"] select {
         background-color: var(--hm-bg-surface) !important;
-        color: var(--hm-text-main) !important;
+        color: var(--hm-text-light) !important;
         border-color: var(--hm-gold) !important;
+      }
+      html[data-theme="dark"] input::placeholder,
+      html[data-theme="dark"] textarea::placeholder {
+        color: var(--hm-text-cream) !important;
+        opacity: 0.85;
+      }
+
+      /* Картуші та орнаментні заголовки: темний фон + світлий молочний текст */
+      html[data-theme="dark"] .cartouche-header,
+      html[data-theme="dark"] .cartouche-header *,
+      html[data-theme="dark"] .hm-ornament-title,
+      html[data-theme="dark"] .hm-ornament-title * {
+        background-color: var(--hm-bg-dark) !important;
+        color: var(--hm-text-light) !important;
+        border-color: var(--hm-gold) !important;
+      }
+
+      /* Золоті кнопки: темний текст для чіткого контрасту */
+      html[data-theme="dark"] .bg-hachok-gold,
+      html[data-theme="dark"] .bg-hachok-gold *,
+      html[data-theme="dark"] .bg-hachok-gold-hover,
+      html[data-theme="dark"] .bg-hachok-gold-hover * {
+        color: var(--hm-bg-page) !important;
       }
 
       html[data-theme="dark"] #hachok-measurer-drawer {
         background-color: var(--hm-bg-card) !important;
-        color: var(--hm-text-main) !important;
+        color: var(--hm-text-light) !important;
         border-color: var(--hm-gold) !important;
       }
 
@@ -139,10 +169,9 @@
       html[data-theme="dark"] .hm-meter-box,
       html[data-theme="dark"] .hm-nav-arrow,
       html[data-theme="dark"] .hm-note,
-      html[data-theme="dark"] .hm-track-zone,
-      html[data-theme="dark"] .hm-ornament-title {
+      html[data-theme="dark"] .hm-track-zone {
         background-color: var(--hm-bg-surface) !important;
-        color: var(--hm-text-main) !important;
+        color: var(--hm-text-light) !important;
         border-color: var(--hm-gold) !important;
       }
 
@@ -168,14 +197,40 @@
     document.head.appendChild(style);
   }
 
+  // Підміна gold_decor / green_decor на версію з " (1)" у темній темі та назад у світлій
+  function swapDecorImages(isDark) {
+    const imgs = $$('img[src*="gold_decor"], img[src*="green_decor"]');
+    imgs.forEach((img) => {
+      if (!img.dataset.origSrc) {
+        img.dataset.origSrc = img.getAttribute('src') || '';
+      }
+      const orig = img.dataset.origSrc;
+      if (!orig) return;
+
+      if (isDark) {
+        const variant1 = orig.replace(
+          /(gold_decor|green_decor)(?:\s*\(1\)|%20\(1\))?(\.svg)$/i,
+          '$1 (1)$2'
+        );
+        if (img.getAttribute('src') !== variant1) {
+          img.setAttribute('src', variant1);
+        }
+      } else if (img.getAttribute('src') !== orig) {
+        img.setAttribute('src', orig);
+      }
+    });
+  }
+
   function applyTheme(mode) {
     const clean = mode === 'dark' ? 'dark' : 'light';
+    const isDark = clean === 'dark';
+
     document.documentElement.setAttribute('data-theme', clean);
     saveTheme(clean);
+    swapDecorImages(isDark);
 
     const btn = $('#hachok-theme-toggle');
     if (btn) {
-      const isDark = clean === 'dark';
       btn.setAttribute('aria-pressed', String(isDark));
       btn.setAttribute('aria-label', isDark ? 'Увімкнути світлу тему' : 'Увімкнути темну тему');
       btn.setAttribute('title', isDark ? 'Світла тема' : 'Темна тема');
@@ -202,7 +257,7 @@
     headerRight.prepend(btn);
   }
 
-  // Перенесення іконок соцмереж у футері ближче до навігації (червоні кружечки)
+  // Перенесення іконок соцмереж у футері ближче до навігації
   function moveFooterSocials() {
     const footer = $('footer');
     if (!footer) return;

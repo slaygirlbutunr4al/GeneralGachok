@@ -592,7 +592,7 @@ const MOBILE_CALIB_WARN = isMobileDevice()
       body.innerHTML = `
         <div class="text-center space-y-3 py-2">
           <div class="w-24 h-24 mx-auto rounded-full border-2 border-[#343E19] bg-[#FAF4E8] flex items-center justify-center overflow-hidden shadow-sm">
-            <img src="${LOGO_SRC}" alt="Генерал Гачок" class="w-16 h-16 object-contain">
+            <img src="${LOGO_SRC}" alt="Генерал Гачок" class="w-24 h-24 object-contain">
           </div>
           <h3 class="font-heading font-bold text-2xl tracking-widest uppercase text-[#343E19]">НИТКОВИМІРЮВАЧ</h3>
           <button type="button" id="hm-how-fix-btn" class="px-3 py-1 bg-[#FAF4E8] border border-[#343E19] text-[11px] font-bold uppercase text-[#343E19]">
