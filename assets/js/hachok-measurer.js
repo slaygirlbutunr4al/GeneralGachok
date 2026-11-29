@@ -34,6 +34,7 @@
 
   const MIN_CALIB_PX = 20;
   const CALIB_STORAGE_KEY = 'hachok_px_per_cm_v1';
+  
 
   const state = {
     isOpen: false,
@@ -77,6 +78,18 @@
 
   const $ = (id) => document.getElementById(id);
 
+  function getMobileCalibWarning() {
+    if (!isMobileDevice()) return '';
+    return `<div class="hm-note" style="border-color:#991b1b;background:#fef2f2;color:#7f1d1d;">На телефоні трекінг мишки та калібрування сенсора не працюють — скористайтесь ПК або введіть значення вручну.</div>`;
+  }
+
+   function isMobileDevice() {
+  return window.matchMedia('(max-width: 768px)').matches ||
+    /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+}
+const MOBILE_CALIB_WARN = isMobileDevice()
+  ? `<div class="hm-note" style="border-color:#991b1b;background:#fef2f2;color:#7f1d1d;">На телефоні трекінг мишки та калібрування сенсора не працюють — скористайтесь ПК або введіть значення вручну.</div>`
+  : '';
   function safeNum(val, fallback = 0, min = -Infinity, max = Infinity) {
     const n = Number(val);
     if (!Number.isFinite(n)) return fallback;
@@ -602,11 +615,16 @@
           <p class="text-xs text-center font-semibold text-[#343E19]">Оберіть, що ви хочете зробити</p>
           <div class="space-y-2">
             <button type="button" data-menu-jump="check" class="hm-menu-item"><span class="hm-menu-num">1</span><span>Перевірити підключення мишки</span></button>
+            ${getMobileCalibWarning()}
             <button type="button" data-menu-jump="yarn" class="hm-menu-item"><span class="hm-menu-num">2</span><span>Калібрування пряжі</span></button>
+              ${getMobileCalibWarning()}
             <button type="button" data-menu-jump="stitch" class="hm-menu-item"><span class="hm-menu-num">3</span><span>Калібрування стібка (10×2)</span></button>
+              ${getMobileCalibWarning()}
             <button type="button" data-menu-jump="calc" class="hm-menu-item"><span class="hm-menu-num">4</span><span>Розрахунок пряжі</span></button>
+            
             <button type="button" data-menu-jump="actual" class="hm-menu-item"><span class="hm-menu-num">5</span><span>Відслідковування фактичної довжини</span></button>
-          </div>
+            ${getMobileCalibWarning()}
+            </div>
           <button type="button" id="hm-create-proj-btn" class="hm-btn-dark mt-1">СТВОРИТИ ПРОЄКТ</button>
         </div>
       `;
@@ -634,6 +652,7 @@
         <div class="space-y-3">
           <div class="text-center"><span class="hm-ornament-title">КАЛІБРУВАННЯ ПРЯЖІ</span></div>
           <p class="text-xs text-center text-[#343E19] leading-relaxed">Відміряйте 100 см пряжі та проведіть цей відрізок через вимірювач</p>
+         ${getMobileCalibWarning()}
           <div class="grid grid-cols-2 gap-2">
             <input id="hm-yarn-name" type="text" list="hm-yarn-names" value="${escapeText(state.yarnName)}" placeholder="додати назву пряжі..." class="hm-field">
             <datalist id="hm-yarn-names">${state.yarns.map((y) => `<option value="${escapeText(y.name_yarn)}"></option>`).join('')}</datalist>
@@ -675,6 +694,7 @@
         <div class="space-y-3">
           <div class="text-center"><span class="hm-ornament-title">КАЛІБРУВАННЯ СТІБКА</span></div>
           <p class="text-xs text-center text-[#343E19] leading-relaxed">Встановивши нитку у вимірювач, зв'яжіть 1 ряд з 10 повітряних петель, 2 ряди «Стібка»</p>
+          ${getMobileCalibWarning()}
           <div class="grid grid-cols-2 gap-2">
             <select id="hm-hook-select" class="hm-field">${hookOptions}</select>
             <select id="hm-stitch-yarn-select" class="hm-field">${yarnOptions}</select>
@@ -857,7 +877,7 @@
     setFeedback(`Калібрування записано в БД: ${smPerStitch} см/стібок, ${pixelPerSm} px/см, гачок ${hook} мм.`, 'success');
   }
 
-  async function runCalculation() {
+ async function runCalculation() {
     const yarn = yarnById($('hm-calc-yarn-select')?.value);
     if (!yarn) return setFeedback('Оберіть пряжу.', 'error');
     state.calcYarnId = String(yarn.id_yarn);
@@ -891,10 +911,30 @@
 
       let totalCm = 0;
       const missing = [];
+
       stitchIds.forEach((id) => {
-        if (smPer[id] > 0) totalCm += counts[id] * smPer[id];
-        else missing.push(state.stitches.find((s) => s.id_stitch === id)?.name_stitch || `#${id}`);
+        const rate = Number(smPer[id]);
+        if (Number.isFinite(rate) && rate > 0) {
+          totalCm += counts[id] * rate;
+        } else {
+          const stitchLabel =
+            state.stitches.find((s) => Number(s.id_stitch) === Number(id))?.name_stitch || `#${id}`;
+          missing.push(stitchLabel);
+        }
       });
+
+      if (missing.length > 0) {
+        state.calcDone = false;
+        state.calculatedMeters = 0;
+        state.calculatedSkeins = 0;
+        state.calcStatusText = '';
+        $('hm-calc-result').textContent = `0 m / 0 ${skeinWord(0)}`;
+        $('hm-calc-status').textContent = '';
+        return setFeedback(
+          `Розрахунок заблоковано: для пряжі «${yarn.name_yarn}» не вистачає калібрування (крок 3) для стібків: ${missing.join(', ')}.`,
+          'error'
+        );
+      }
 
       const perSkein = safeNum(yarn.skein_length, 100, 1, LIMITS.maxSkeinLength);
       const available = perSkein * safeNum(yarn.skein_count, 0);
@@ -906,8 +946,7 @@
 
       $('hm-calc-result').textContent = `${needed} m / ${state.calculatedSkeins} ${skeinWord(state.calculatedSkeins)}`;
       $('hm-calc-status').textContent = state.calcStatusText;
-      if (missing.length) setFeedback(`Розрахунок неповний: немає калібрування для стібків — ${missing.join(', ')}.`, 'error');
-      else setFeedback('', 'info');
+      setFeedback('', 'info');
     } catch (err) {
       dbError(err);
     }
@@ -980,6 +1019,7 @@
     $('hachok-measurer-drawer')?.classList.add('hidden');
     $('hachok-measurer-fab')?.setAttribute('aria-expanded', 'false');
   }
+ 
 
   window.addEventListener('hachok:open-measurer', (e) => openWidget(e.detail || {}));
 
