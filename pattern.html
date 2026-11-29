@@ -304,26 +304,7 @@
 
   </main>
 
-  <!-- СТІКІ-КНОПКА ТА КОНТЕЙНЕР ПІД МАЙСТЕР «НИТКОВИМІРЮВАЧ» -->
-  <div id="measurer-sticky-anchor" class="fixed bottom-6 right-6 z-40 flex flex-col items-end gap-3">
-    <div id="measurer-toast" class="hidden max-w-xs bg-parchment-card border-2 border-hachok-dark p-4 shadow-xl text-xs text-hachok-dark space-y-2">
-      <div class="flex items-start justify-between gap-2">
-        <strong class="font-heading uppercase text-sm tracking-wider">Майстер «Нитковимірювач»</strong>
-        <button type="button" onclick="document.getElementById('measurer-toast').classList.add('hidden')" class="text-hachok-muted hover:text-hachok-dark" aria-label="Закрити підказку">
-          <i class="fas fa-times"></i>
-        </button>
-      </div>
-      <p id="measurer-toast-text" class="leading-relaxed text-hachok-muted"></p>
-      <a href="stand.html" class="inline-block font-bold underline text-hachok-dark hover:text-hachok-gold uppercase tracking-wider">
-        Перейти до стенду вимірювача →
-      </a>
-    </div>
-
-    <button type="button" id="sticky-measurer-btn" onclick="openMeasurerWidget({ step: 'menu' })" class="flex items-center gap-3 px-4 py-3 bg-hachok-dark text-hachok-gold border-2 border-hachok-gold shadow-lg hover:bg-hachok-dark-hover transition-all" aria-label="Відкрити майстер Нитковимірювач">
-      <img src="assets/icons/logo.svg" alt="" aria-hidden="true" class="w-7 h-7 object-contain">
-      <span class="font-heading font-bold text-sm uppercase tracking-wider hidden sm:inline">Нитковимірювач</span>
-    </button>
-  </div>
+ 
 
   <div id="measurer-widget-root"></div>
 
