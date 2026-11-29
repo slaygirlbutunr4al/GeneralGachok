@@ -110,7 +110,7 @@
         background-color: var(--hm-bg-dark-deep) !important;
       }
 
-      /* Молочно-білий текст на темному фоні у темній темі (1-й і 2-й скріни) */
+      /* Молочно-білий текст на темному фоні у темній темі */
       html[data-theme="dark"] .text-hachok-dark,
       html[data-theme="dark"] .text-hachok-text,
       html[data-theme="dark"] .text-hachok-muted,
@@ -141,8 +141,8 @@
         opacity: 0.85;
       }
 
-      /* Картуші та орнаментні заголовки: темний фон + світлий молочний текст */
-  html[data-theme="dark"] .cartouche-header {
+      /* Картуш у темній темі */
+      html[data-theme="dark"] .cartouche-header {
         background-color: transparent !important;
         background: transparent !important;
       }
@@ -171,10 +171,25 @@
         color: var(--hm-bg-page) !important;
       }
 
+      /* Віджет Нитковимірювача: світлий молочний текст на темних блоках */
       html[data-theme="dark"] #hachok-measurer-drawer {
         background-color: var(--hm-bg-card) !important;
         color: var(--hm-text-light) !important;
         border-color: var(--hm-gold) !important;
+      }
+
+      html[data-theme="dark"] #hachok-measurer-drawer,
+      html[data-theme="dark"] #hachok-measurer-drawer div,
+      html[data-theme="dark"] #hachok-measurer-drawer span,
+      html[data-theme="dark"] #hachok-measurer-drawer p,
+      html[data-theme="dark"] #hachok-measurer-drawer h3,
+      html[data-theme="dark"] .hm-menu-item,
+      html[data-theme="dark"] .hm-meter-box,
+      html[data-theme="dark"] .hm-nav-arrow,
+      html[data-theme="dark"] .hm-note,
+      html[data-theme="dark"] .hm-track-zone,
+      html[data-theme="dark"] .hm-track-hint {
+        color: var(--hm-text-light) !important;
       }
 
       html[data-theme="dark"] .hm-menu-item,
@@ -183,7 +198,20 @@
       html[data-theme="dark"] .hm-note,
       html[data-theme="dark"] .hm-track-zone {
         background-color: var(--hm-bg-surface) !important;
+        border-color: var(--hm-gold) !important;
+      }
+
+      html[data-theme="dark"] .hm-ornament-title,
+      html[data-theme="dark"] .hm-ornament-title * {
+        background-color: var(--hm-bg-dark) !important;
         color: var(--hm-text-light) !important;
+        border-color: var(--hm-gold) !important;
+      }
+
+      /* Світла кнопка "< ЯК ЗАФІКСУВАТИ МИШКУ?" лишається з темним текстом */
+      html[data-theme="dark"] #hm-how-fix-btn {
+        background-color: var(--hm-text-light) !important;
+        color: var(--hm-bg-page) !important;
         border-color: var(--hm-gold) !important;
       }
 
@@ -252,7 +280,11 @@
     }
   }
 
-  function toggleTheme() {
+  function toggleTheme(e) {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
     const current = document.documentElement.getAttribute('data-theme') || getSavedTheme();
     applyTheme(current === 'dark' ? 'light' : 'dark');
   }
@@ -304,3 +336,5 @@
     init();
   }
 })();
+
+
