@@ -18,6 +18,17 @@ const CATEGORY_MAP = {
 };
 
 let allPatterns = [];
+let userYarns = [];
+let patternThicknessMap = new Map(); // id_pattern -> Set(rec_thickness_category)
+
+function getCurrentUser() {
+  try {
+    const raw = localStorage.getItem('hachok_user') || sessionStorage.getItem('hachok_user');
+    return raw ? JSON.parse(raw) : null;
+  } catch (_) {
+    return null;
+  }
+}
 
 function renderPatterns(list) {
   const grid = document.getElementById('catalogGrid');
@@ -83,6 +94,24 @@ function renderPatterns(list) {
       `;
     })
     .join('');
+}
+
+function matchesUserYarnStock(pattern) {
+  const availableThicknesses = new Set(
+    (userYarns || [])
+      .filter((y) => Number(y.skein_count) > 0 && Number(y.skein_length) > 0)
+      .map((y) => Number(y.thickness_category))
+  );
+
+  if (availableThicknesses.size === 0) return false;
+
+  const recSet = patternThicknessMap.get(Number(pattern.id_pattern));
+  if (!recSet || recSet.size === 0) return false;
+
+  for (const t of recSet) {
+    if (availableThicknesses.has(Number(t))) return true;
+  }
+  return false;
 }
 
 let catalogTypewriterTimer = null;
@@ -151,10 +180,19 @@ function applyCatalogFilters() {
   const searchInput = document.querySelector('input[type="search"]');
   const diffSelect = document.getElementById('filter-difficulty');
   const catSelect = document.getElementById('filter-category');
+  const yarnToggle = document.getElementById('yarn-match-toggle');
 
   const query = (searchInput?.value || '').trim().toLowerCase();
   const diffValue = diffSelect?.value || '';
   const catValue = catSelect?.value || '';
+  const onlyMatchingYarn = Boolean(yarnToggle?.checked);
+
+  if (onlyMatchingYarn && !getCurrentUser()?.id_user) {
+    if (yarnToggle) yarnToggle.checked = false;
+    alert('Увійдіть в акаунт, щоб перевірити схеми під ваш запас пряжі.');
+    renderPatterns(allPatterns);
+    return;
+  }
 
   const filtered = allPatterns.filter((item) => {
     const matchesName = item.name_pattern.toLowerCase().includes(query);
@@ -163,8 +201,9 @@ function applyCatalogFilters() {
 
     const matchesDiff = !diffValue || diffSlug === diffValue;
     const matchesCat = !catValue || catSlug === catValue;
+    const matchesYarn = !onlyMatchingYarn || matchesUserYarnStock(item);
 
-    return matchesName && matchesDiff && matchesCat;
+    return matchesName && matchesDiff && matchesCat && matchesYarn;
   });
 
   renderPatterns(filtered);
@@ -174,12 +213,42 @@ function resetCatalogFilters() {
   const searchInput = document.querySelector('input[type="search"]');
   const diffSelect = document.getElementById('filter-difficulty');
   const catSelect = document.getElementById('filter-category');
+  const yarnToggle = document.getElementById('yarn-match-toggle');
 
   if (searchInput) searchInput.value = '';
   if (diffSelect) diffSelect.value = '';
   if (catSelect) catSelect.value = '';
+  if (yarnToggle) yarnToggle.checked = false;
 
   renderPatterns(allPatterns);
+}
+
+async function loadYarnAndSectionData() {
+  const user = getCurrentUser();
+  if (user?.id_user) {
+    const { data: yarns, error: yarnErr } = await supabaseClient
+      .from('yarn')
+      .select('id_yarn, skein_count, skein_length, thickness_category, name_yarn')
+      .eq('id_user', Number(user.id_user));
+    if (!yarnErr && Array.isArray(yarns)) {
+      userYarns = yarns;
+    }
+  }
+
+  const { data: sections, error: secErr } = await supabaseClient
+    .from('section')
+    .select('id_pattern, rec_thickness_category');
+
+  patternThicknessMap = new Map();
+  if (!secErr && Array.isArray(sections)) {
+    sections.forEach((s) => {
+      const pid = Number(s.id_pattern);
+      const t = Number(s.rec_thickness_category);
+      if (!Number.isFinite(pid) || !Number.isFinite(t)) return;
+      if (!patternThicknessMap.has(pid)) patternThicknessMap.set(pid, new Set());
+      patternThicknessMap.get(pid).add(t);
+    });
+  }
 }
 
 async function initCatalog() {
@@ -197,13 +266,15 @@ async function initCatalog() {
   }
 
   allPatterns = data || [];
+  await loadYarnAndSectionData();
+
   renderPatterns(allPatterns);
   startCatalogSearchTypewriter(allPatterns);
 
-  // Підключення живого пошуку та селектів фільтрації
   document.querySelector('input[type="search"]')?.addEventListener('input', applyCatalogFilters);
   document.getElementById('filter-difficulty')?.addEventListener('change', applyCatalogFilters);
   document.getElementById('filter-category')?.addEventListener('change', applyCatalogFilters);
+  document.getElementById('yarn-match-toggle')?.addEventListener('change', applyCatalogFilters);
 
   const resetBtn = Array.from(document.querySelectorAll('button')).find(
     (btn) => btn.textContent.trim() === 'Скинути фільтри'
