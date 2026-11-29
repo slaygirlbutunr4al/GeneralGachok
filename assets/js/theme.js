@@ -82,13 +82,15 @@
       }
 
       html[data-theme="dark"] .bg-parchment-bg,
+      html[data-theme="dark"] .bg-\\[\\#FAF4E8\\],
       html[data-theme="dark"] .bg-\\[\\#E8DEC8\\],
       html[data-theme="dark"] .bg-\\[\\#EFE4CF\\] {
         background-color: var(--hm-bg-page) !important;
         color: var(--hm-text-light) !important;
       }
 
-      html[data-theme="dark"] .bg-parchment-card {
+      html[data-theme="dark"] .bg-parchment-card,
+      html[data-theme="dark"] .bg-\\[\\#F2E8D5\\] {
         background-color: var(--hm-bg-card) !important;
         color: var(--hm-text-light) !important;
       }
@@ -110,17 +112,37 @@
         background-color: var(--hm-bg-dark-deep) !important;
       }
 
-      /* Молочно-білий текст на темному фоні у темній темі */
+      /* Світлий молочний текст на темних картках, схемах та відгуках */
       html[data-theme="dark"] .text-hachok-dark,
       html[data-theme="dark"] .text-hachok-text,
       html[data-theme="dark"] .text-hachok-muted,
       html[data-theme="dark"] .text-stone-300,
+      html[data-theme="dark"] .text-stone-400,
+      html[data-theme="dark"] .text-stone-500,
+      html[data-theme="dark"] .text-stone-600,
+      html[data-theme="dark"] .text-stone-700,
       html[data-theme="dark"] h1,
       html[data-theme="dark"] h2,
       html[data-theme="dark"] h3,
       html[data-theme="dark"] h4,
+      html[data-theme="dark"] p,
+      html[data-theme="dark"] li,
       html[data-theme="dark"] label {
         color: var(--hm-text-light) !important;
+      }
+
+      /* Картки та елементи секції відгуків у темній темі */
+      html[data-theme="dark"] [id*="review"] article,
+      html[data-theme="dark"] [id*="review"] .bg-white,
+      html[data-theme="dark"] [id*="review"] .bg-parchment-card,
+      html[data-theme="dark"] [id*="review"] .bg-parchment-bg,
+      html[data-theme="dark"] [class*="review"] article,
+      html[data-theme="dark"] [class*="review"] .bg-white,
+      html[data-theme="dark"] [class*="review"] .bg-parchment-card,
+      html[data-theme="dark"] [class*="review"] .bg-parchment-bg {
+        background-color: var(--hm-bg-card) !important;
+        color: var(--hm-text-light) !important;
+        border-color: var(--hm-gold) !important;
       }
 
       html[data-theme="dark"] .border-hachok-dark {
@@ -141,26 +163,23 @@
         opacity: 0.85;
       }
 
-      /* Картуш у темній темі */
-      html[data-theme="dark"] .cartouche-header {
+ html[data-theme="dark"] .cartouche-header {
+        background-image: url('../assets/icons/green_decor (1).svg') !important;
+        background-repeat: no-repeat !important;
+        background-position: center !important;
+        background-size: contain !important;
         background-color: transparent !important;
-        background: transparent !important;
-      }
-
-      html[data-theme="dark"] .cartouche-header::before,
-      html[data-theme="dark"] .cartouche-header::after {
-        border-color: var(--hm-text-light) !important;
-        filter: invert(1) hue-rotate(180deg);
       }
 
       html[data-theme="dark"] .cartouche-header h2,
       html[data-theme="dark"] .cartouche-header .cartouche-title,
       html[data-theme="dark"] .cartouche-header span,
       html[data-theme="dark"] .cartouche-header a {
-        background-color: #161D10 !important;
+        background: transparent !important;
         color: var(--hm-text-light) !important;
-        border-color: var(--hm-text-light) !important;
-        box-shadow: inset 0 0 0 2px rgba(242, 232, 213, 0.45) !important;
+        border: none !important;
+        box-shadow: none !important;
+        outline: none !important;
       }
 
       /* Золоті кнопки: темний текст для чіткого контрасту */
@@ -171,32 +190,23 @@
         color: var(--hm-bg-page) !important;
       }
 
-      /* Віджет Нитковимірювача: світлий молочний текст на темних блоках */
+      /* Віджет Нитковимірювача: темний фон та світлий молочний текст */
+      html[data-theme="dark"] #hachok-measurer-drawer,
+      html[data-theme="dark"] #hachok-measurer-drawer * {
+        color: var(--hm-text-light) !important;
+      }
+
       html[data-theme="dark"] #hachok-measurer-drawer {
         background-color: var(--hm-bg-card) !important;
-        color: var(--hm-text-light) !important;
         border-color: var(--hm-gold) !important;
       }
 
-      html[data-theme="dark"] #hachok-measurer-drawer,
-      html[data-theme="dark"] #hachok-measurer-drawer div,
-      html[data-theme="dark"] #hachok-measurer-drawer span,
-      html[data-theme="dark"] #hachok-measurer-drawer p,
-      html[data-theme="dark"] #hachok-measurer-drawer h3,
       html[data-theme="dark"] .hm-menu-item,
       html[data-theme="dark"] .hm-meter-box,
       html[data-theme="dark"] .hm-nav-arrow,
       html[data-theme="dark"] .hm-note,
       html[data-theme="dark"] .hm-track-zone,
-      html[data-theme="dark"] .hm-track-hint {
-        color: var(--hm-text-light) !important;
-      }
-
-      html[data-theme="dark"] .hm-menu-item,
-      html[data-theme="dark"] .hm-meter-box,
-      html[data-theme="dark"] .hm-nav-arrow,
-      html[data-theme="dark"] .hm-note,
-      html[data-theme="dark"] .hm-track-zone {
+      html[data-theme="dark"] .hm-field {
         background-color: var(--hm-bg-surface) !important;
         border-color: var(--hm-gold) !important;
       }
@@ -204,12 +214,19 @@
       html[data-theme="dark"] .hm-ornament-title,
       html[data-theme="dark"] .hm-ornament-title * {
         background-color: var(--hm-bg-dark) !important;
-        color: var(--hm-text-light) !important;
+        border-color: var(--hm-gold) !important;
+      }
+
+      html[data-theme="dark"] .hm-btn-dark,
+      html[data-theme="dark"] .hm-btn-dark * {
+        background-color: var(--hm-gold) !important;
+        color: var(--hm-bg-page) !important;
         border-color: var(--hm-gold) !important;
       }
 
       /* Світла кнопка "< ЯК ЗАФІКСУВАТИ МИШКУ?" лишається з темним текстом */
-      html[data-theme="dark"] #hm-how-fix-btn {
+      html[data-theme="dark"] #hm-how-fix-btn,
+      html[data-theme="dark"] #hm-how-fix-btn * {
         background-color: var(--hm-text-light) !important;
         color: var(--hm-bg-page) !important;
         border-color: var(--hm-gold) !important;
@@ -336,5 +353,3 @@
     init();
   }
 })();
-
-
