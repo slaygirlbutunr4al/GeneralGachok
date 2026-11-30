@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Відеоуроки та майстер-класи з в'язання гачком від майстерні Генерал Гачок: базові стібки, техніки, збирання виробів та пошук за позначеннями.">
   <title>Відеоуроки та Майстер-класи — Генерал Гачок</title>
 
   <!-- Google Fonts -->
@@ -28,7 +29,7 @@
             'hachok-gold-hover': '#C5A352',
             'parchment-bg': '#FAF4E8',
             'parchment-card': '#F2E8D5',
-            'hachok-muted': '#6E6658',
+            'hachok-muted': '#5C5549',
             'hachok-text': '#1A1A1A',
           },
           fontFamily: {
@@ -44,6 +45,11 @@
 
   <!-- Користувацькі стилі -->
   <link rel="stylesheet" href="css/style.css">
+  <style>
+    #lessons-grid {
+      min-height: 240px;
+    }
+  </style>
 </head>
 <body class="bg-parchment-bg text-hachok-text font-sans antialiased min-h-screen flex flex-col justify-between">
 
@@ -52,14 +58,13 @@
     Перейти до основного вмісту
   </a>
 
- 
   <!-- ШАПКА САЙТУ -->
   <header class="bg-hachok-dark border-b border-hachok-gold/40 sticky top-0 z-50 shadow-md">
     <div class="max-w-full mx-auto px-2 sm:px-4 h-16 flex items-center justify-between">
       
       <!-- Логотип -->
       <a href="index.html" class="flex items-center gap-3">
-        <img src="assets/icons/logo.svg" alt="Логотип Генерал Гачок" class="h-10 w-auto">
+        <img src="assets/icons/logo.svg" alt="Логотип Генерал Гачок" width="160" height="40" class="h-10 w-auto">
       </a>
       
       <!-- Десктопна навігація -->
@@ -74,10 +79,10 @@
       <!-- Профіль та гамбургер-меню -->
       <div class="flex items-center gap-3">
         <a href="profile.html" class="w-10 h-10 rounded-full flex items-center justify-center hover:bg-hachok-gold/20 transition-all" aria-label="Перейти до профілю користувача">
-          <img src="assets/icons/profile.svg" alt="" aria-hidden="true" class="w-10 h-10">
+          <img src="assets/icons/profile.svg" alt="" aria-hidden="true" width="40" height="40" class="w-10 h-10">
         </a>
 
-        <button type="button" class="md:hidden p-2 text-hachok-gold hover:text-white focus:outline-none" aria-label="Відкрити меню" onclick="toggleMobileMenu()">
+        <button type="button" class="md:hidden p-2 text-hachok-gold hover:text-white focus:outline-none" aria-label="Відкрити меню" aria-expanded="false" aria-controls="mobile-menu" onclick="toggleMobileMenu()">
           <i class="fas fa-bars text-2xl" aria-hidden="true"></i>
         </button>
       </div>
@@ -94,7 +99,6 @@
     </div>
   </header>
 
-
   <!-- ОСНОВНИЙ КОНТЕНТ СТОРІНКИ ВІДЕОУРОКІВ -->
   <main id="main-content" class="flex-grow max-w-full lg:max-w-[1500px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10">
     
@@ -108,7 +112,7 @@
       </p>
     </section>
 
- <!-- 2. ПАНЕЛЬ ПОШУКУ ТА КАТЕГОРІЙ -->
+    <!-- 2. ПАНЕЛЬ ПОШУКУ ТА КАТЕГОРІЙ -->
     <section class="bg-parchment-card border-2 border-hachok-dark p-6 sm:p-8 shadow-md space-y-6">
       
       <!-- Пошуковий рядок -->
@@ -155,7 +159,7 @@
   <footer class="bg-hachok-dark text-parchment-bg border-t border-hachok-gold mt-16 py-8">
     <div class="max-w-full lg:max-w-[1600px] mx-auto px-6 sm:px-10 lg:px-16 flex flex-col md:flex-row items-center justify-between gap-6">
       
-       <nav class="flex flex-wrap items-center justify-center gap-6 text-sm text-stone-300" aria-label="Навігація у підвалі">
+      <nav class="flex flex-wrap items-center justify-center gap-6 text-sm text-stone-300" aria-label="Навігація у підвалі">
         <a href="stand.html" class="hover:text-hachok-gold transition-colors">Завантажити 3D / PDF Стенд</a>
         <a href="feedback.html" class="hover:text-hachok-gold transition-colors">Зворотний зв'язок та FAQ</a>
         <a href="policy.html#privacy" class="hover:text-hachok-gold transition-colors">Політика конфіденційності</a>
@@ -164,10 +168,10 @@
 
       <div class="flex items-center gap-4">
         <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" class="w-9 h-9 border border-hachok-gold rounded-full flex items-center justify-center text-hachok-gold hover:scale-110 transition-transform" aria-label="Instagram">
-          <img src="assets/icons/Instagram.svg" alt="" aria-hidden="true" class="w-5 h-5"> 
+          <img src="assets/icons/Instagram.svg" alt="" aria-hidden="true" width="20" height="20" class="w-5 h-5"> 
         </a>
         <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" class="w-9 h-9 border border-hachok-gold rounded-full flex items-center justify-center text-hachok-gold hover:scale-110 transition-transform" aria-label="Twitter">
-          <img src="assets/icons/Twitter.svg" alt="" aria-hidden="true" class="w-5 h-5"> 
+          <img src="assets/icons/Twitter.svg" alt="" aria-hidden="true" width="20" height="20" class="w-5 h-5"> 
         </a>
       </div>
     </div>
@@ -177,12 +181,16 @@
   <script>
     function toggleMobileMenu() {
       const menu = document.getElementById('mobile-menu');
-      menu.classList.toggle('hidden');
+      const btn = document.querySelector('button[aria-controls="mobile-menu"]');
+      const isHidden = menu.classList.toggle('hidden');
+      if (btn) {
+        btn.setAttribute('aria-expanded', String(!isHidden));
+      }
     }
   </script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="assets\js\lessons.js"></script>
-  <script src="assets/js/hachok-measurer.js"></script>
-  <script src="assets/js/theme.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="assets/js/lessons.js"></script>
+  <script defer src="assets/js/hachok-measurer.js"></script>
+  <script defer src="assets/js/theme.js"></script>
 </body>
 </html>

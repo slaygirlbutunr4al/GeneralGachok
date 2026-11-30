@@ -4,7 +4,6 @@
  */
 
 const SUPABASE_URL = 'https://aviukajqbzmgbtwjijmk.supabase.co';
-// Підставте ваш актуальний anon key (той самий, що використовується в інших скриптах проєкту)
 const SUPABASE_ANON_KEY = window.HACHOK_SUPABASE_ANON_KEY || 'sb_publishable_lkqx0Wf0GyBdsd4u69Sryg_BELv1YHM';
 
 const supabaseClient =
@@ -16,7 +15,7 @@ const STITCH_META = {
     fullName: 'Кільце амігурумі або магічне кільце',
     category: 'Базові стібки',
     level: 'ВАЖЛИВО',
-    badgeClass: 'text-amber-800 bg-amber-100 border-amber-300',
+    badgeClass: 'text-amber-900 bg-amber-100 border-amber-400',
     description:
       'Базові петлі, правильний захват гачка, магічне кільце та перші стовпчики для впевненого старту.',
   },
@@ -24,7 +23,7 @@ const STITCH_META = {
     fullName: 'Кільце амігурумі (Magic Ring)',
     category: 'Базові стібки',
     level: 'ВАЖЛИВО',
-    badgeClass: 'text-amber-800 bg-amber-100 border-amber-300',
+    badgeClass: 'text-amber-900 bg-amber-100 border-amber-400',
     description:
       'Формування щільного кільця без отвору в центрі для іграшок та кругового в’язання.',
   },
@@ -32,7 +31,7 @@ const STITCH_META = {
     fullName: 'Повітряна петля (ПВ)',
     category: 'Базові стібки',
     level: 'ВАЖЛИВО',
-    badgeClass: 'text-amber-800 bg-amber-100 border-amber-300',
+    badgeClass: 'text-amber-900 bg-amber-100 border-amber-400',
     description:
       'Детальний розбір правильної техніки протягування нитки та формування ланцюжка повітряних петель.',
   },
@@ -40,7 +39,7 @@ const STITCH_META = {
     fullName: 'Повітряна петля (ПП)',
     category: 'Базові стібки',
     level: 'ВАЖЛИВО',
-    badgeClass: 'text-amber-800 bg-amber-100 border-amber-300',
+    badgeClass: 'text-amber-900 bg-amber-100 border-amber-400',
     description:
       'Базовий елемент для набору петель та підйому ряду у в’язанні гачком.',
   },
@@ -48,7 +47,7 @@ const STITCH_META = {
     fullName: 'Повітряна петля (CH)',
     category: 'Базові стібки',
     level: 'ВАЖЛИВО',
-    badgeClass: 'text-amber-800 bg-amber-100 border-amber-300',
+    badgeClass: 'text-amber-900 bg-amber-100 border-amber-400',
     description:
       'Повітряна петля за міжнародним позначенням CH — основа більшості схем.',
   },
@@ -56,7 +55,7 @@ const STITCH_META = {
     fullName: 'Стовпчик без накиду (СбН)',
     category: 'Базові стібки',
     level: 'СЕРЕДНІЙ',
-    badgeClass: 'text-blue-800 bg-blue-100 border-blue-300',
+    badgeClass: 'text-blue-900 bg-blue-100 border-blue-400',
     description:
       'Як правильно протягнути нитку та сформувати рівний, щільний стовпчик без накиду.',
   },
@@ -64,7 +63,7 @@ const STITCH_META = {
     fullName: 'Стовпчик без накиду (SC)',
     category: 'Базові стібки',
     level: 'СЕРЕДНІЙ',
-    badgeClass: 'text-blue-800 bg-blue-100 border-blue-300',
+    badgeClass: 'text-blue-900 bg-blue-100 border-blue-400',
     description:
       'Single Crochet — один із найпопулярніших стібків в амігурумі та аксесуарах.',
   },
@@ -72,7 +71,7 @@ const STITCH_META = {
     fullName: 'Стовпчик з 1 накидом (СзН)',
     category: 'Базові стібки',
     level: 'СКЛАДНИЙ',
-    badgeClass: 'text-purple-800 bg-purple-100 border-purple-300',
+    badgeClass: 'text-purple-900 bg-purple-100 border-purple-400',
     description:
       'Як виконати накид, протягнути нитку та сформувати високий рівний стовпчик для одягу й пледів.',
   },
@@ -80,7 +79,7 @@ const STITCH_META = {
     fullName: 'Стовпчик з 1 накидом (СсН)',
     category: 'Базові стібки',
     level: 'СКЛАДНИЙ',
-    badgeClass: 'text-purple-800 bg-purple-100 border-purple-300',
+    badgeClass: 'text-purple-900 bg-purple-100 border-purple-400',
     description:
       'Класичний стовпчик з накидом для створення полотна та ажурних візерунків.',
   },
@@ -88,7 +87,7 @@ const STITCH_META = {
     fullName: 'Стовпчик з накидом (DC)',
     category: 'Базові стібки',
     level: 'СКЛАДНИЙ',
-    badgeClass: 'text-purple-800 bg-purple-100 border-purple-300',
+    badgeClass: 'text-purple-900 bg-purple-100 border-purple-400',
     description:
       'Double Crochet — базовий високий стовпчик у схемах із міжнародними позначеннями.',
   },
@@ -96,7 +95,7 @@ const STITCH_META = {
     fullName: 'Напівстовпчик з накидом (нПСзН)',
     category: 'Базові стібки',
     level: 'СЕРЕДНІЙ',
-    badgeClass: 'text-blue-800 bg-blue-100 border-blue-300',
+    badgeClass: 'text-blue-900 bg-blue-100 border-blue-400',
     description:
       'Проміжна висота між стовпчиком без накиду та стовпчиком з накидом із протягуванням через усі петлі.',
   },
@@ -104,7 +103,7 @@ const STITCH_META = {
     fullName: 'Напівстовпчик з накидом (HDC)',
     category: 'Базові стібки',
     level: 'СЕРЕДНІЙ',
-    badgeClass: 'text-blue-800 bg-blue-100 border-blue-300',
+    badgeClass: 'text-blue-900 bg-blue-100 border-blue-400',
     description:
       'Half Double Crochet — м’який і пластичний стібок для шапок, шарфів та одягу.',
   },
@@ -112,7 +111,7 @@ const STITCH_META = {
     fullName: 'Прибавка (Пр)',
     category: 'Техніки та секрети',
     level: 'ЛЕГКИЙ',
-    badgeClass: 'text-emerald-700 bg-emerald-100 border-emerald-300',
+    badgeClass: 'text-emerald-900 bg-emerald-100 border-emerald-400',
     description:
       'Як правильно виконати збільшення стібків, щоб уникнути зайвих отворів та викривлень.',
   },
@@ -120,7 +119,7 @@ const STITCH_META = {
     fullName: 'Прибавка (INC)',
     category: 'Техніки та секрети',
     level: 'ЛЕГКИЙ',
-    badgeClass: 'text-emerald-700 bg-emerald-100 border-emerald-300',
+    badgeClass: 'text-emerald-900 bg-emerald-100 border-emerald-400',
     description:
       'Increase — пров’язування двох стовпчиків в одну петлю основи для розширення деталі.',
   },
@@ -128,7 +127,7 @@ const STITCH_META = {
     fullName: 'Убавка (Уб)',
     category: 'Техніки та секрети',
     level: 'ЛЕГКИЙ',
-    badgeClass: 'text-emerald-700 bg-emerald-100 border-emerald-300',
+    badgeClass: 'text-emerald-900 bg-emerald-100 border-emerald-400',
     description:
       'Як акуратно зменшити кількість петель без нерівностей та помітних дірок у полотні.',
   },
@@ -136,7 +135,7 @@ const STITCH_META = {
     fullName: 'Убавка (DEC)',
     category: 'Техніки та секрети',
     level: 'ЛЕГКИЙ',
-    badgeClass: 'text-emerald-700 bg-emerald-100 border-emerald-300',
+    badgeClass: 'text-emerald-900 bg-emerald-100 border-emerald-400',
     description:
       'Decrease — плавне звуження деталей в амігурумі та виробах.',
   },
@@ -144,7 +143,7 @@ const STITCH_META = {
     fullName: 'З’єднувальний стовпчик (ЗС)',
     category: 'Збирання виробу',
     level: 'ЛЕГКИЙ',
-    badgeClass: 'text-emerald-700 bg-emerald-100 border-emerald-300',
+    badgeClass: 'text-emerald-900 bg-emerald-100 border-emerald-400',
     description:
       'Акуратне замикання ряду в коло та плавне з’єднання елементів.',
   },
@@ -152,23 +151,28 @@ const STITCH_META = {
     fullName: 'З’єднувальний стовпчик (SLST)',
     category: 'Збирання виробу',
     level: 'ЛЕГКИЙ',
-    badgeClass: 'text-emerald-700 bg-emerald-100 border-emerald-300',
+    badgeClass: 'text-emerald-900 bg-emerald-100 border-emerald-400',
     description:
       'Slip Stitch — непомітний з’єднувальний стовпчик для завершення рядів і переміщення по полотну.',
   },
 };
 
+function escapeHtml(str = '') {
+  return String(str)
+    .replace(/&/g, '&' + 'amp;')
+    .replace(/</g, '&' + 'lt;')
+    .replace(/>/g, '&' + 'gt;')
+    .replace(/"/g, '&' + 'quot;')
+    .replace(/'/g, '&' + '#39;');
+}
+
 function extractYouTubeId(rawUrl) {
   if (!rawUrl || typeof rawUrl !== 'string') return null;
   const trimmed = rawUrl.trim();
-  const patterns = [
-    /(?:youtube\.com\/watch\?v=|youtube\.com\/embed\/|youtube\.com\/shorts\/|youtu\.be\/)([a-zA-Z0-9_-]{6,})/,
-  ];
-  for (const regex of patterns) {
-    const match = trimmed.match(regex);
-    if (match && match[1]) return match[1];
-  }
-  return null;
+  const match = trimmed.match(
+    /(?:youtube\.com\/watch\?v=|youtube\.com\/embed\/|youtube\.com\/shorts\/|youtu\.be\/)([a-zA-Z0-9_-]{6,})/
+  );
+  return match && match[1] ? match[1] : null;
 }
 
 function normalizeVideoUrls(rawUrl) {
@@ -176,8 +180,8 @@ function normalizeVideoUrls(rawUrl) {
   const ytId = extractYouTubeId(cleanUrl);
   if (ytId) {
     return {
-      embedUrl: `https://www.youtube.com/embed/${ytId}`,
-      watchUrl: `https://youtu.be/${ytId}`,
+      embedUrl: `https://www.youtube.com/embed/${encodeURIComponent(ytId)}`,
+      watchUrl: `https://youtu.be/${encodeURIComponent(ytId)}`,
       isYouTube: true,
     };
   }
@@ -195,7 +199,7 @@ function mapStitchToLesson(stitch) {
     fullName: `Відеоурок: ${code}`,
     category: 'Базові стібки',
     level: 'БАЗОВИЙ',
-    badgeClass: 'text-amber-800 bg-amber-100 border-amber-300',
+    badgeClass: 'text-amber-900 bg-amber-100 border-amber-400',
     description: `Практичний відеоурок зі стібка «${code}» з бази даних майстерні «Генерал Гачок».`,
   };
 
@@ -215,6 +219,7 @@ function mapStitchToLesson(stitch) {
     isYouTube,
   };
 }
+
 let lessonsTypewriterTimer = null;
 
 function startLessonsSearchTypewriter(lessons = []) {
@@ -226,6 +231,7 @@ function startLessonsSearchTypewriter(lessons = []) {
     lessonsTypewriterTimer = null;
   }
 
+  const defaultPlaceholder = 'Пошук відеоуроку за назвою, стібком або технікою...';
   const basePrefix = 'Пошук стібка чи уроку: ';
   const stitchPhrases = [
     ...new Set(
@@ -246,12 +252,17 @@ function startLessonsSearchTypewriter(lessons = []) {
   let isDeleting = false;
 
   function tick() {
+    if (document.hidden) {
+      lessonsTypewriterTimer = setTimeout(tick, 1000);
+      return;
+    }
+
     const isFocused = document.activeElement === input;
     const hasValue = input.value.trim().length > 0;
 
     if (isFocused || hasValue) {
-      input.placeholder = 'Пошук відеоуроку за назвою, стібком або технікою...';
-      lessonsTypewriterTimer = setTimeout(tick, 300);
+      input.placeholder = defaultPlaceholder;
+      lessonsTypewriterTimer = setTimeout(tick, 800);
       return;
     }
 
@@ -266,7 +277,7 @@ function startLessonsSearchTypewriter(lessons = []) {
         lessonsTypewriterTimer = setTimeout(tick, 1400);
         return;
       }
-      lessonsTypewriterTimer = setTimeout(tick, 75);
+      lessonsTypewriterTimer = setTimeout(tick, 80);
     } else {
       charIndex--;
       input.placeholder = `${basePrefix}${currentPhrase.slice(0, Math.max(0, charIndex))}|`;
@@ -277,25 +288,35 @@ function startLessonsSearchTypewriter(lessons = []) {
         lessonsTypewriterTimer = setTimeout(tick, 350);
         return;
       }
-      lessonsTypewriterTimer = setTimeout(tick, 40);
+      lessonsTypewriterTimer = setTimeout(tick, 45);
     }
   }
 
   input.addEventListener('focus', () => {
-    input.placeholder = 'Пошук відеоуроку за назвою, стібком або технікою...';
+    input.placeholder = defaultPlaceholder;
   });
 
   tick();
 }
+
 function renderLessonCard(lesson) {
+  const safeWatchUrl = escapeHtml(lesson.watchUrl);
+  const safeEmbedUrl = escapeHtml(lesson.embedUrl);
+  const safeTitle = escapeHtml(lesson.title);
+  const safeCategory = escapeHtml(lesson.category);
+  const safeCode = escapeHtml(lesson.code);
+  const safeLevel = escapeHtml(lesson.level);
+  const safeBadgeClass = escapeHtml(lesson.badgeClass);
+  const safeDescription = escapeHtml(lesson.description);
+
   const actionButtonHtml = lesson.isYouTube
     ? `
-      <a href="${lesson.watchUrl}" target="_blank" rel="noopener noreferrer" class="w-full py-3 bg-hachok-dark text-hachok-gold font-heading font-bold text-sm border border-hachok-gold hover:bg-hachok-dark-hover transition-colors flex items-center justify-center gap-2 uppercase tracking-wider shadow-sm">
-        <i class="fab fa-youtube text-red-500" aria-hidden="true"></i> Відкрити на YouTube
+      <a href="${safeWatchUrl}" target="_blank" rel="noopener noreferrer" class="w-full py-3 bg-hachok-dark text-hachok-gold font-heading font-bold text-sm border border-hachok-gold hover:bg-hachok-dark-hover transition-colors flex items-center justify-center gap-2 uppercase tracking-wider shadow-sm">
+        <i class="fab fa-youtube text-red-400" aria-hidden="true"></i> Відкрити на YouTube
       </a>
     `
     : `
-      <a href="${lesson.watchUrl}" target="_blank" rel="noopener noreferrer" class="w-full py-3 bg-hachok-dark text-hachok-gold font-heading font-bold text-sm border border-hachok-gold hover:bg-hachok-dark-hover transition-colors flex items-center justify-center gap-2 uppercase tracking-wider shadow-sm">
+      <a href="${safeWatchUrl}" target="_blank" rel="noopener noreferrer" class="w-full py-3 bg-hachok-dark text-hachok-gold font-heading font-bold text-sm border border-hachok-gold hover:bg-hachok-dark-hover transition-colors flex items-center justify-center gap-2 uppercase tracking-wider shadow-sm">
         <i class="fas fa-play-circle text-hachok-gold" aria-hidden="true"></i> Відкрити відео
       </a>
     `;
@@ -306,8 +327,10 @@ function renderLessonCard(lesson) {
         <div class="relative w-full aspect-video bg-hachok-dark overflow-hidden border-b border-hachok-dark/30">
           <iframe
             class="w-full h-full"
-            src="${lesson.embedUrl}"
-            title="${lesson.title}"
+            src="${safeEmbedUrl}"
+            title="${safeTitle}"
+            width="560"
+            height="315"
             loading="lazy"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
             allowfullscreen>
@@ -316,14 +339,14 @@ function renderLessonCard(lesson) {
 
         <div class="p-5 space-y-3">
           <div class="flex items-center justify-between gap-2 text-xs font-bold text-hachok-muted uppercase tracking-wider">
-            <span>${lesson.category} (${lesson.code})</span>
-            <span class="${lesson.badgeClass} px-2 py-0.5 border">${lesson.level}</span>
+            <span>${safeCategory} (${safeCode})</span>
+            <span class="${safeBadgeClass} px-2 py-0.5 border">${safeLevel}</span>
           </div>
           <h3 class="font-heading font-bold text-2xl text-hachok-dark group-hover:text-hachok-gold-hover transition-colors">
-            ${lesson.title}
+            ${safeTitle}
           </h3>
           <p class="font-serifText text-sm text-hachok-muted leading-relaxed">
-            ${lesson.description}
+            ${safeDescription}
           </p>
         </div>
       </div>
@@ -428,7 +451,6 @@ async function initStitchLessonsPage() {
     updateGrid();
   });
 
-  // Завантажуємо стібки з таблиці stitch у Supabase
   const { data: stitches, error } = await supabaseClient
     .from('stitch')
     .select('id_stitch, name_stitch, video_url, video_language')
@@ -446,7 +468,6 @@ async function initStitchLessonsPage() {
     return;
   }
 
-  // Лишаємо лише ті стібки з БД, які мають заповнене посилання на відео
   const stitchesWithVideo = (stitches || []).filter(
     (s) => typeof s.video_url === 'string' && s.video_url.trim().length > 0
   );
