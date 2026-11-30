@@ -46,7 +46,6 @@ const STITCH_FULL_NAMES = {
   'MR': 'Кільце амігурумі (MR)',
 };
 
-// Глобальний виклик стікі-віджета майстра «Нитковимірювач»
 window.openMeasurerWidget = function openMeasurerWidget(options = { step: 'menu' }) {
   window.dispatchEvent(new CustomEvent('hachok:open-measurer', { detail: options }));
 
@@ -74,12 +73,31 @@ function getLoggedInUser() {
   }
 }
 
+function escapeHtml(str = '') {
+  return String(str)
+    .replace(/&/g, '&' + 'amp;')
+    .replace(/</g, '&' + 'lt;')
+    .replace(/>/g, '&' + 'gt;')
+    .replace(/"/g, '&' + 'quot;')
+    .replace(/'/g, '&' + '#39;');
+}
+
 // ==========================================
 // 1. РЕНДЕР ОБКЛАДИНКИ ТА ЗАГОЛОВКА СХЕМИ
 // ==========================================
 function renderPatternHeader(pattern) {
-  document.title = `Схема: ${pattern.name_pattern} — Генерал Гачок`;
+  const titleText = `Схема: ${pattern.name_pattern} — Генерал Гачок`;
+  document.title = titleText;
   document.getElementById('pattern-title').textContent = pattern.name_pattern;
+
+  const metaDesc = document.getElementById('pattern-meta-description');
+  if (metaDesc) {
+    const cleanDesc =
+      pattern.description && pattern.description.trim().length > 0
+        ? pattern.description.trim().slice(0, 155)
+        : `Схема в'язання «${pattern.name_pattern}» у майстерні Генерал Гачок: складність, матеріали, стібки та покрокові ряди.`;
+    metaDesc.setAttribute('content', cleanDesc);
+  }
 
   const badgesRow = document.getElementById('pattern-badges-row');
   const catLabel = CATEGORY_LABELS[pattern.product_category] || 'СХЕМА';
@@ -87,9 +105,9 @@ function renderPatternHeader(pattern) {
   const authorText = pattern.author ? `Автор: ${pattern.author}` : 'Майстерня «Генерал Гачок»';
 
   badgesRow.innerHTML = `
-    <span class="bg-parchment-bg border border-hachok-gold text-hachok-dark text-xs font-bold px-2.5 py-0.5 tracking-wider uppercase">${catLabel}</span>
-    <span class="bg-parchment-bg border border-hachok-gold text-hachok-dark text-xs font-bold px-2.5 py-0.5 tracking-wider uppercase">${diffLabel}</span>
-    <span class="text-xs text-hachok-muted ml-1"><i class="fas fa-user-pen mr-1" aria-hidden="true"></i>${authorText}</span>
+    <span class="bg-parchment-bg border border-hachok-gold text-hachok-dark text-xs font-bold px-2.5 py-0.5 tracking-wider uppercase">${escapeHtml(catLabel)}</span>
+    <span class="bg-parchment-bg border border-hachok-gold text-hachok-dark text-xs font-bold px-2.5 py-0.5 tracking-wider uppercase">${escapeHtml(diffLabel)}</span>
+    <span class="text-xs text-hachok-muted ml-1"><i class="fas fa-user-pen mr-1" aria-hidden="true"></i>${escapeHtml(authorText)}</span>
   `;
 
   const descEl = document.getElementById('pattern-description');
@@ -101,14 +119,14 @@ function renderPatternHeader(pattern) {
   const coverBox = document.getElementById('pattern-cover-box');
   if (pattern.image_url) {
     coverBox.innerHTML = `
-      <img src="${pattern.image_url}" alt="Обкладинка схеми ${pattern.name_pattern}" class="pattern-cover-img"
+      <img src="${escapeHtml(pattern.image_url)}" alt="Обкладинка схеми ${escapeHtml(pattern.name_pattern)}" width="240" height="240" class="pattern-cover-img"
            onerror="this.parentElement.innerHTML='<div class=\\'pattern-cover-placeholder\\'><i class=\\'fas fa-image\\' aria-hidden=\\'true\\'></i><span>ФОТО СХЕМИ</span></div>';">
     `;
   }
 }
 
 // ==========================================
-// 2. РЕНДЕР НАБОРУ СТІБКІВ (ЧЕРВОНА ЗОНА)
+// 2. РЕНДЕР НАБОРУ СТІБКІВ
 // ==========================================
 function renderStitchesList(sections, currentUser, calibratedStitchIds) {
   const listEl = document.getElementById('pattern-stitches-list');
@@ -157,7 +175,7 @@ function renderStitchesList(sections, currentUser, calibratedStitchIds) {
 
       return `
         <li>
-          <span>${idx + 1}. ${displayName}</span>
+          <span>${idx + 1}. ${escapeHtml(displayName)}</span>
           ${statusBadgeHtml}
         </li>
       `;
@@ -166,7 +184,7 @@ function renderStitchesList(sections, currentUser, calibratedStitchIds) {
 }
 
 // ==========================================
-// 3. РЕНДЕР ІНСТРУМЕНТІВ ТА МАТЕРІАЛІВ (ЧЕРВОНА + СИНЯ ЗОНИ)
+// 3. РЕНДЕР ІНСТРУМЕНТІВ ТА МАТЕРІАЛІВ
 // ==========================================
 function renderMaterialsList(sections, currentUser, userYarns) {
   const listEl = document.getElementById('pattern-materials-list');
@@ -207,7 +225,7 @@ function renderMaterialsList(sections, currentUser, userYarns) {
         const meters = Number(firstYarn.skein_count) * Number(firstYarn.skein_length);
         badgeHtml = `
           <span class="badge-status badge-success">
-            <i class="fas fa-check-circle" aria-hidden="true"></i> В наявності (${firstYarn.name_yarn} — ${meters}м)
+            <i class="fas fa-check-circle" aria-hidden="true"></i> В наявності (${escapeHtml(firstYarn.name_yarn)} — ${meters}м)
           </span>
         `;
       } else {
@@ -221,7 +239,7 @@ function renderMaterialsList(sections, currentUser, userYarns) {
 
     itemsHtml.push(`
       <li>
-        <span>${itemIndex++}. ${yarnLabel}</span>
+        <span>${itemIndex++}. ${escapeHtml(yarnLabel)}</span>
         ${badgeHtml}
       </li>
     `);
@@ -284,7 +302,7 @@ function renderSectionsGrid(sections) {
                       r.row_start === r.row_end
                         ? `Рядок ${r.row_start}:`
                         : `Рядки ${r.row_start}–${r.row_end}:`;
-                    return `<p><strong>${rowLabel}</strong> ${r.instruction_text}</p>`;
+                    return `<p><strong>${escapeHtml(rowLabel)}</strong> ${escapeHtml(r.instruction_text)}</p>`;
                   })
                   .join('')
               : `<p class="text-sm text-hachok-muted italic">Покроковий опис рядків для цієї частини ще не додано.</p>`;
@@ -294,8 +312,8 @@ function renderSectionsGrid(sections) {
           return `
             <article class="pattern-text-card h-full">
               <div class="card-title-bar flex items-center justify-between gap-2 flex-wrap">
-                <h2><i class="fas ${iconClass}" aria-hidden="true"></i> Текст схеми (Частина ${sec.section_order}: ${sec.name_section})</h2>
-                <span class="text-xs text-hachok-muted font-medium">Рядків: ${sec.row_count_}${hookNote}</span>
+                <h2><i class="fas ${iconClass}" aria-hidden="true"></i> Текст схеми (Частина ${sec.section_order}: ${escapeHtml(sec.name_section)})</h2>
+                <span class="text-xs text-hachok-muted font-medium">Рядків: ${sec.row_count_}${escapeHtml(hookNote)}</span>
               </div>
               <div class="pattern-text-content flex-grow">
                 ${rowsHtml}
@@ -333,15 +351,6 @@ function renderSectionsGrid(sections) {
 // ==========================================
 let reviewsSwiperInstance = null;
 
-function escapeHtml(str = '') {
-  return String(str)
-    .replace(/&/g, '&' + 'amp;')
-    .replace(/</g, '&' + 'lt;')
-    .replace(/>/g, '&' + 'gt;')
-    .replace(/"/g, '&' + 'quot;')
-    .replace(/'/g, '&' + '#39;');
-}
-
 function renderStarsHtml(rating) {
   const safeRating = Math.max(0, Math.min(5, Number(rating) || 0));
   let html = '';
@@ -363,7 +372,7 @@ function getCompletedProjectsBadge(count) {
 
   return `
     <span
-      class="inline-flex items-center gap-1.5 text-xs font-bold text-green-800 bg-green-100 border border-green-700/40 px-2 py-0.5"
+      class="inline-flex items-center gap-1.5 text-xs font-bold text-green-900 bg-green-100 border border-green-700/40 px-2 py-0.5"
       title="${escapeHtml(text)}"
     >
       <i class="fas fa-check-circle text-green-700" aria-hidden="true"></i>
@@ -379,7 +388,6 @@ function initReviewsSwiper() {
   }
 
   if (typeof Swiper === 'undefined') {
-    console.warn('Swiper.js не підключено на сторінці.');
     return;
   }
 
@@ -453,7 +461,7 @@ async function loadAndRenderReviews(patternId) {
   }
 
   const list = reviews || [];
-  if (countEl) countEl.textContent = list.length;
+  if (countEl) countEl.textContent = String(list.length);
 
   if (list.length === 0) {
     emptyEl?.classList.remove('hidden');
@@ -461,10 +469,9 @@ async function loadAndRenderReviews(patternId) {
     return;
   }
 
-emptyEl?.classList.add('hidden');
+  emptyEl?.classList.add('hidden');
   wrapEl?.classList.remove('hidden');
 
-  // 2. Рахуємо завершені проєкти авторів відгуків по цій схемі через yarn(id_user)
   const userIds = [...new Set(list.map((r) => r.id_user).filter(Boolean))];
   const completedCountByUser = {};
 
@@ -490,7 +497,6 @@ emptyEl?.classList.add('hidden');
     }
   }
 
-  // 3. Форматування кожного слайда (полароїдна картка + велике фото + галочка)
   wrapperEl.innerHTML = list
     .map((rev) => {
       const authorName = rev.id_user
@@ -511,14 +517,16 @@ emptyEl?.classList.add('hidden');
             <img
               src="${escapeHtml(rev.photo_url)}"
               alt="Фото виробу від ${escapeHtml(authorName)}"
+              width="360"
+              height="270"
               loading="lazy"
-              onerror="this.parentElement.innerHTML='<div class=\\'w-full h-full flex flex-col items-center justify-center text-hachok-muted gap-1\\'><i class=\\'fas fa-image text-2xl\\'></i><span class=\\'text-xs\\'>Фото недоступне</span></div>'"
-            />
+              onerror="this.parentElement.innerHTML='<div class=\\'w-full h-full flex flex-col items-center justify-center text-hachok-muted gap-1\\'><i class=\\'fas fa-image text-2xl\\' aria-hidden=\\'true\\'></i><span class=\\'text-xs\\'>Фото недоступне</span></div>'"
+            >
           </div>
         `
         : `
-          <div class="review-photo-frame mb-3 flex flex-col items-center justify-center text-hachok-muted gap-1" aria-hidden="true">
-            <i class="fas fa-camera-retro text-2xl text-hachok-gold"></i>
+          <div class="review-photo-frame mb-3 flex flex-col items-center justify-center text-hachok-muted gap-1 bg-parchment-bg" aria-hidden="true">
+            <i class="fas fa-camera-retro text-2xl text-hachok-dark"></i>
             <span class="text-xs italic">Без фото готового виробу</span>
           </div>
         `;
@@ -534,7 +542,7 @@ emptyEl?.classList.add('hidden');
                   <h3 class="font-heading font-bold text-xl text-hachok-dark truncate">
                     ${escapeHtml(authorName)}
                   </h3>
-                  <div class="text-xs text-hachok-muted">${dateText}</div>
+                  <div class="text-xs text-hachok-muted">${escapeHtml(dateText)}</div>
                 </div>
                 ${completedCount > 0 ? '<i class="fas fa-check-circle text-green-700 text-xl shrink-0 mt-0.5" title="Завершив проєкт за цією схемою" aria-hidden="true"></i>' : ''}
               </div>
@@ -694,7 +702,7 @@ function initReviewModal(patternId, currentUser, projectId = null) {
     if (error) {
       console.error('Помилка додавання відгуку:', error);
       statusEl.textContent = `Помилка (${error.code || 'DB'}): ${error.message || 'Не вдалося зберегти відгук.'}`;
-      statusEl.className = 'text-sm font-medium p-2.5 border border-red-700 bg-red-50 text-red-800';
+      statusEl.className = 'text-sm font-medium p-2.5 border border-red-700 bg-red-50 text-red-900';
       statusEl.classList.remove('hidden');
       return;
     }
@@ -702,7 +710,7 @@ function initReviewModal(patternId, currentUser, projectId = null) {
     form.reset();
     updateStarsUI(5);
     statusEl.textContent = 'Дякуємо! Ваш відгук успішно опубліковано.';
-    statusEl.className = 'text-sm font-medium p-2.5 border border-green-700 bg-green-50 text-green-800';
+    statusEl.className = 'text-sm font-medium p-2.5 border border-green-700 bg-green-50 text-green-900';
     statusEl.classList.remove('hidden');
 
     await loadAndRenderReviews(patternId);
