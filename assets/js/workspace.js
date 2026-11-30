@@ -1,7 +1,7 @@
 /**
  * Робочий простір проєкту — «Генерал Гачок»
  * Відкривається як: <сторінка>.html?project=ID
- * Рядки/секції з БД, лічильник, live-метраж з мишки, нотатки, прогрес у project.
+ * Рядки/секції з БД, лічильник, live-метраж з мишки, нотатки, прогрес у project, відео по стібках.
  */
 (function () {
   'use strict';
@@ -14,12 +14,11 @@
     window.supabaseClient ||
     (window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null);
 
-  // !!! Підправте під свої коди в БД
-  const DIFFICULTY_LABELS = { 1: 'ЛЕГКА', 2: 'СЕРЕДНЯ', 3: 'СКЛАДНА' }; // pattern.difficulty
-  const STATUS_LABELS = { 3: 'ЗАВЕРШЕНО' }; // решта статусів показуються як «В ПРОЦЕСІ»
-  const STATUS_DONE = 3; // як у profile.js: 3 = завершено
+  const DIFFICULTY_LABELS = { 1: 'ЛЕГКА', 2: 'СЕРЕДНЯ', 3: 'СКЛАДНА' };
+  const STATUS_LABELS = { 3: 'ЗАВЕРШЕНО' };
+  const STATUS_DONE = 3;
 
-  const CALIB_STORAGE_KEY = 'hachok_px_per_cm_v1'; // той самий, що у віджеті-майстрі
+  const CALIB_STORAGE_KEY = 'hachok_px_per_cm_v1';
   const DEFAULT_PX_PER_CM = 96 / 2.54;
 
   const $ = (sel, root = document) => root.querySelector(sel);
@@ -40,21 +39,21 @@
     pattern: null,
     yarn: null,
     sections: [],
-    rows: {}, // id_section -> section_row[]
+    rows: {},     // id_section -> section_row[]
     stitches: {}, // id_section -> [{stitch_count, stitch}]
     secIdx: 0,
     row: 1,
-    baseUsed: 0, // метри, уже враховані (actual_length + завершені рядки)
-    livePx: 0, // рух сенсора за поточний рядок
+    baseUsed: 0,
+    livePx: 0,
     lastDx: 0,
     pxPerCm: DEFAULT_PX_PER_CM,
     calibrated: false,
     tracking: false,
     locked: false,
     unadjusted: null,
-    approxPerRowMeters: 0, // приблизний метраж на 1 рядок поточної секції (для телефону/планшета)
-    notes: {}, // { id_section: 'текст' } ↔ project.notes (jsonb)
-    notesDb: true, // false, якщо колонки notes у БД ще немає
+    approxPerRowMeters: 0,
+    notes: {},
+    notesDb: true,
   };
   let ui = null;
 
@@ -108,6 +107,278 @@
     return Math.max(S.baseUsed, Number((S.baseUsed + approxFromRows).toFixed(2)));
   }
 
+  // ───────────── відео стібків та модальне вікно ─────────────
+
+  function getActiveRowObject() {
+    const sec = curSection();
+    return (S.rows[sec?.id_section] || []).find((x) => x.row_start <= S.row && S.row <= x.row_end) || null;
+  }
+
+  /**
+   * Повертає стібки з відео для поточного рядка/секції.
+   * Якщо у тексті поточного рядка згадано конкретні стібки зі списку секції — повертає саме їх (може бути 1, 2 і більше).
+   * Якщо ж збігів у тексті немає — повертає стібки з відео поточної секції.
+   */
+  function getRowStitchesWithVideo() {
+    const sec = curSection();
+    if (!sec) return [];
+
+    const rawList = S.stitches[sec.id_section] || [];
+    const seen = new Set();
+    const allWithVideo = [];
+
+    [...rawList]
+      .sort((a, b) => (Number(b.stitch_count) || 0) - (Number(a.stitch_count) || 0))
+      .forEach((item) => {
+        const st = item?.stitch;
+        if (!st || !st.name_stitch || !st.video_url) return;
+        const key = st.id_stitch != null ? `id:${st.id_stitch}` : `name:${st.name_stitch.toLowerCase()}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        allWithVideo.push(st);
+      });
+
+    if (!allWithVideo.length) return [];
+
+    const rowObj = getActiveRowObject();
+    const text = String(rowObj?.instruction_text || '').toLowerCase();
+    if (!text) return allWithVideo;
+
+    const matched = allWithVideo.filter((st) => {
+      const fullName = String(st.name_stitch || '').toLowerCase().trim();
+      if (fullName && text.includes(fullName)) return true;
+
+      // Перевіряємо абревіатуру в дужках, наприклад "Стовпчик без накиду (СБН)" -> "сбн"
+      const abbrMatch = fullName.match(/\(([^)]+)\)/);
+      if (abbrMatch && abbrMatch[1]) {
+        const abbr = abbrMatch[1].trim();
+        if (abbr && new RegExp(`(^|[^а-яіїєґa-z0-9])${abbr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^а-яіїєґa-z0-9]|$)`, 'i').test(text)) {
+          return true;
+        }
+      }
+      return false;
+    });
+
+    return matched.length ? matched : allWithVideo;
+  }
+
+  function toEmbedUrl(rawUrl) {
+    const url = String(rawUrl || '').trim();
+    if (!/^https?:\/\//i.test(url)) return null;
+
+    try {
+      const u = new URL(url);
+      const host = u.hostname.replace(/^www\./, '').toLowerCase();
+
+      // YouTube watch / shorts / youtu.be
+      if (host === 'youtu.be') {
+        const id = u.pathname.split('/').filter(Boolean)[0];
+        return id ? `https://www.youtube.com/embed/${encodeURIComponent(id)}` : null;
+      }
+      if (host.includes('youtube.com')) {
+        if (u.pathname.startsWith('/embed/')) return url;
+        if (u.pathname.startsWith('/shorts/')) {
+          const id = u.pathname.split('/shorts/')[1]?.split('/')[0];
+          return id ? `https://www.youtube.com/embed/${encodeURIComponent(id)}` : null;
+        }
+        const v = u.searchParams.get('v');
+        if (v) return `https://www.youtube.com/embed/${encodeURIComponent(v)}`;
+      }
+
+      // Vimeo
+      if (host.includes('vimeo.com')) {
+        const id = u.pathname.split('/').filter(Boolean).pop();
+        if (id && /^\d+$/.test(id)) {
+          return `https://player.vimeo.com/video/${encodeURIComponent(id)}`;
+        }
+      }
+
+      // Пряме відеофайл посилання
+      if (/\.(mp4|webm|ogg)(\?.*)?$/i.test(u.pathname)) {
+        return { directVideo: url };
+      }
+
+      return url;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  let videoModalEl = null;
+  function ensureVideoModal() {
+    if (videoModalEl) return videoModalEl;
+
+    const backdrop = el(
+      'div',
+      'fixed inset-0 z-[90] hidden items-center justify-center bg-black/75 p-4'
+    );
+    backdrop.id = 'hw-stitch-video-modal';
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.setAttribute('aria-labelledby', 'hw-video-modal-title');
+
+    const card = el(
+      'div',
+      'w-full max-w-2xl bg-parchment-card border-2 border-hachok-dark shadow-2xl overflow-hidden'
+    );
+
+    const header = el(
+      'div',
+      'bg-hachok-dark text-parchment-bg px-4 sm:px-6 py-3.5 border-b border-hachok-gold/50 flex items-center justify-between gap-4'
+    );
+    const title = el(
+      'h3',
+      'font-heading font-bold text-lg sm:text-xl text-hachok-gold uppercase tracking-wider',
+      'ВІДЕОУРОК СТІБКА'
+    );
+    title.id = 'hw-video-modal-title';
+
+    const closeBtn = el(
+      'button',
+      'w-9 h-9 flex items-center justify-center text-parchment-bg hover:text-hachok-gold border border-hachok-gold/40 transition-colors',
+      ''
+    );
+    closeBtn.type = 'button';
+    closeBtn.setAttribute('aria-label', 'Закрити вікно відео');
+    const closeIcon = el('i', 'fas fa-times');
+    closeIcon.setAttribute('aria-hidden', 'true');
+    closeBtn.appendChild(closeIcon);
+
+    header.append(title, closeBtn);
+
+    const body = el('div', 'p-4 sm:p-6 space-y-4 bg-parchment-bg');
+    const playerWrap = el(
+      'div',
+      'w-full aspect-video bg-black border-2 border-hachok-dark overflow-hidden flex items-center justify-center'
+    );
+    playerWrap.id = 'hw-video-player-wrap';
+
+    const footer = el('div', 'flex flex-wrap items-center justify-between gap-3 pt-1');
+    const externalLink = el(
+      'a',
+      'text-xs sm:text-sm font-bold text-hachok-dark underline hover:text-hachok-gold-hover inline-flex items-center gap-1.5',
+      'Відкрити відео в новій вкладці'
+    );
+    externalLink.target = '_blank';
+    externalLink.rel = 'noopener noreferrer';
+
+    const doneBtn = el(
+      'button',
+      'px-4 py-2 bg-hachok-dark text-hachok-gold font-heading font-bold text-xs sm:text-sm uppercase tracking-wider border border-hachok-gold hover:bg-hachok-dark-hover transition-colors',
+      'ЗАКРИТИ'
+    );
+    doneBtn.type = 'button';
+
+    footer.append(externalLink, doneBtn);
+    body.append(playerWrap, footer);
+    card.append(header, body);
+    backdrop.appendChild(card);
+    document.body.appendChild(backdrop);
+
+    function closeModal() {
+      playerWrap.replaceChildren();
+      backdrop.classList.add('hidden');
+      backdrop.classList.remove('flex');
+    }
+
+    closeBtn.addEventListener('click', closeModal);
+    doneBtn.addEventListener('click', closeModal);
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) closeModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !backdrop.classList.contains('hidden')) {
+        closeModal();
+      }
+    });
+
+    videoModalEl = { backdrop, title, playerWrap, externalLink, closeModal };
+    return videoModalEl;
+  }
+
+  function openStitchVideoModal(stitch) {
+    if (!stitch || !stitch.video_url) {
+      return toast('Відео для цього стібка недоступне.', 'error');
+    }
+    const modal = ensureVideoModal();
+    modal.title.textContent = `ЯК В'ЯЗАТИ: ${stitch.name_stitch} (ВІДЕО)`;
+    modal.externalLink.href = stitch.video_url;
+    modal.playerWrap.replaceChildren();
+
+    const embedded = toEmbedUrl(stitch.video_url);
+    if (embedded && typeof embedded === 'object' && embedded.directVideo) {
+      const video = document.createElement('video');
+      video.src = embedded.directVideo;
+      video.controls = true;
+      video.autoplay = true;
+      video.className = 'w-full h-full object-contain bg-black';
+      modal.playerWrap.appendChild(video);
+    } else if (typeof embedded === 'string') {
+      const iframe = document.createElement('iframe');
+      iframe.src = embedded;
+      iframe.title = `Відео: ${stitch.name_stitch}`;
+      iframe.className = 'w-full h-full border-0';
+      iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+      iframe.allowFullscreen = true;
+      modal.playerWrap.appendChild(iframe);
+    } else {
+      const msg = el(
+        'div',
+        'p-6 text-center text-parchment-bg space-y-3',
+        'Не вдалося вбудувати плеєр для цього посилання.'
+      );
+      const a = el(
+        'a',
+        'inline-block px-4 py-2 bg-hachok-gold text-hachok-dark font-heading font-bold text-xs uppercase tracking-wider',
+        'ПЕРЕЙТИ ДО ВІДЕО'
+      );
+      a.href = stitch.video_url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      msg.append(document.createElement('br'), a);
+      modal.playerWrap.appendChild(msg);
+    }
+
+    modal.backdrop.classList.remove('hidden');
+    modal.backdrop.classList.add('flex');
+  }
+
+  function renderStitchVideoButtons() {
+    if (!ui?.videoContainer) return;
+    const stitches = getRowStitchesWithVideo();
+    ui.videoContainer.replaceChildren();
+
+    if (!stitches.length) {
+      const emptyBtn = el(
+        'button',
+        'w-full py-3 px-4 bg-white text-hachok-dark font-heading font-bold text-sm border border-hachok-dark opacity-50 flex items-center justify-center gap-2 uppercase tracking-wider cursor-not-allowed',
+        " ЯК В'ЯЗАТИ ЦЕЙ СТІБОК (ВІДЕО)"
+      );
+      emptyBtn.type = 'button';
+      emptyBtn.disabled = true;
+      const icon = el('i', 'fas fa-play-circle text-base');
+      icon.setAttribute('aria-hidden', 'true');
+      emptyBtn.prepend(icon);
+      ui.videoContainer.appendChild(emptyBtn);
+      return;
+    }
+
+    stitches.forEach((st) => {
+      const btn = el(
+        'button',
+        'w-full py-3 px-4 bg-white text-hachok-dark font-heading font-bold text-sm border border-hachok-dark hover:bg-parchment-bg transition-colors flex items-center justify-center gap-2 uppercase tracking-wider shadow-sm'
+      );
+      btn.type = 'button';
+
+      const icon = el('i', 'fas fa-play-circle text-base');
+      icon.setAttribute('aria-hidden', 'true');
+
+      btn.append(icon, document.createTextNode(` ЯК В'ЯЗАТИ ${st.name_stitch} (ВІДЕО)`));
+      btn.addEventListener('click', () => openStitchVideoModal(st));
+      ui.videoContainer.appendChild(btn);
+    });
+  }
+
   // ───────────── DOM-посилання ─────────────
 
   function bindUi() {
@@ -126,6 +397,14 @@
     const rem = $('.border-y', right);
     const diagramBox = $('#tab-content-diagram > div', left);
 
+    const singleVideoBtn = $$('button', left).find((b) => b.textContent.includes('ВІДЕО'));
+    let videoContainer = $('#hw-stitch-video-buttons', left);
+    if (!videoContainer && singleVideoBtn) {
+      videoContainer = el('div', 'space-y-2.5');
+      videoContainer.id = 'hw-stitch-video-buttons';
+      singleVideoBtn.replaceWith(videoContainer);
+    }
+
     ui = {
       title: $('h1', overview),
       badges: $$('h1 ~ div span', overview),
@@ -142,7 +421,7 @@
       bar,
       percent: bar?.parentElement?.nextElementSibling,
       quote: $('.border-l-4 p', left),
-      videoBtn: $$('button', left).find((b) => b.textContent.includes('ВІДЕО')),
+      videoContainer,
       diagramBox,
       sensorStatus: $('span.inline-flex', right),
       meterBox: $('.shadow-inner', right),
@@ -347,7 +626,7 @@
 
   function currentInstruction() {
     const sec = curSection();
-    const r = (S.rows[sec?.id_section] || []).find((x) => x.row_start <= S.row && S.row <= x.row_end);
+    const r = getActiveRowObject();
     if (!r) return `Рядок ${S.row}: інструкції для цього рядка немає.`;
     const head = r.row_start === r.row_end ? `Рядок ${S.row}` : `Рядки ${r.row_start}–${r.row_end} (зараз ${S.row})`;
     return `${head}: ${r.instruction_text}`;
@@ -414,12 +693,6 @@
     }
   }
 
-  function mainStitch() {
-    const list = [...(S.stitches[curSection()?.id_section] || [])]
-      .sort((a, b) => (Number(b.stitch_count) || 0) - (Number(a.stitch_count) || 0));
-    return list.find((x) => x.stitch?.video_url)?.stitch || null;
-  }
-
   function renderProgress() {
     const sec = curSection();
     const total = totalRows();
@@ -430,11 +703,7 @@
     if (ui.percent) ui.percent.textContent = `${pct}% ВИКОНАНО`;
     if (ui.counterValue) ui.counterValue.textContent = `${S.row}/${total}`;
     if (ui.quote) ui.quote.textContent = `“${currentInstruction()}”`;
-    if (ui.videoBtn) {
-      const st = mainStitch();
-      ui.videoBtn.disabled = !st;
-      ui.videoBtn.classList.toggle('opacity-50', !st);
-    }
+    renderStitchVideoButtons();
     renderNextStepBox();
     renderMaterials();
   }
@@ -499,7 +768,7 @@
     }
   }
 
-  // ───────────── нотатки (локально, у БД для них немає таблиці) ─────────────
+  // ───────────── нотатки ─────────────
 
   const noteId = () => String(curSection()?.id_section);
   const noteLocalKey = () => `hachok_note_${S.projectId}_${curSection()?.id_section}`;
@@ -681,11 +950,6 @@
       const detail = { step: 'menu', patternId: S.project?.id_pattern, projectId: S.projectId };
       if (window.HachokMeasurerWidget) window.HachokMeasurerWidget.open(detail);
       else window.dispatchEvent(new CustomEvent('hachok:open-measurer', { detail }));
-    });
-    ui.videoBtn?.addEventListener('click', () => {
-      const url = mainStitch()?.video_url || '';
-      if (/^https?:\/\//i.test(url)) window.open(url, '_blank', 'noopener,noreferrer');
-      else toast('Відео для цього стібка недоступне.', 'error');
     });
     ui.collapseBtn?.addEventListener('click', () => {
       const hidden = ui.leftBody.classList.toggle('hidden');

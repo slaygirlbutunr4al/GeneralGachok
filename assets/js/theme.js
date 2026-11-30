@@ -52,20 +52,20 @@
         --hm-bg-dark-deep: #090C07;
         --hm-text-main: #F2E8D5;
         --hm-text-dark: #FAF4E8;
-        --hm-text-muted: #D8CEB8;
+        --hm-text-muted: #E6DEC8;
         --hm-text-light: #FAF4E8;
         --hm-text-cream: #F2E8D5;
         --hm-gold: #D9B868;
         --hm-border-dark: #D9B868;
       }
 
-      /* Плавний перехід кольорів для всіх елементів */
+      /* Плавний перехід кольорів */
       body, header, footer, section, article, aside, nav,
-      div, button, a, input, textarea, select, h1, h2, h3, h4, p, span, label {
+      div, button, a, input, textarea, select, h1, h2, h3, h4, p, span, label, table, thead, tbody, tr, th, td {
         transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
       }
 
-      /* Анімація 2 карток у блоці #calculator (як у 4 картках вище) */
+      /* Анімація 2 карток у блоці #calculator */
       #calculator .grid > div {
         transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, background-color 0.25s ease;
       }
@@ -75,7 +75,7 @@
         box-shadow: 0 14px 28px rgba(0, 0, 0, 0.22);
       }
 
-      /* Глобальний обмін фонів та тексту у темній темі (золото лишається) */
+      /* Глобальні фони у темній темі */
       html[data-theme="dark"] body {
         background-color: var(--hm-bg-page) !important;
         color: var(--hm-text-light) !important;
@@ -84,20 +84,40 @@
       html[data-theme="dark"] .bg-parchment-bg,
       html[data-theme="dark"] .bg-\\[\\#FAF4E8\\],
       html[data-theme="dark"] .bg-\\[\\#E8DEC8\\],
-      html[data-theme="dark"] .bg-\\[\\#EFE4CF\\] {
+      html[data-theme="dark"] .bg-\\[\\#EFE4CF\\],
+      html[data-theme="dark"] .bg-\\[\\#EFE4CF\\]\\/60 {
         background-color: var(--hm-bg-page) !important;
         color: var(--hm-text-light) !important;
       }
 
       html[data-theme="dark"] .bg-parchment-card,
-      html[data-theme="dark"] .bg-\\[\\#F2E8D5\\] {
+      html[data-theme="dark"] .bg-\\[\\#F2E8D5\\],
+      html[data-theme="dark"] .pattern-hero-card,
+      html[data-theme="dark"] .pattern-text-card,
+      html[data-theme="dark"] .card-title-bar {
         background-color: var(--hm-bg-card) !important;
         color: var(--hm-text-light) !important;
+        border-color: var(--hm-gold) !important;
       }
 
-      html[data-theme="dark"] .bg-white {
+      /* Темніший фон для цитат, інформаційних банерів та вкладок робочого простору */
+      html[data-theme="dark"] blockquote,
+      html[data-theme="dark"] .border-l-4.bg-parchment-card,
+      html[data-theme="dark"] .border-l-4.bg-\\[\\#EFE4CF\\],
+      html[data-theme="dark"] .border-l-4.bg-\\[\\#EFE4CF\\]\\/60,
+      html[data-theme="dark"] #tab-content-diagram > div,
+      html[data-theme="dark"] #tab-btn-opera {
+        background-color: #11150D !important;
+        color: var(--hm-text-light) !important;
+        border-color: var(--hm-gold) !important;
+      }
+
+      html[data-theme="dark"] .bg-white,
+      html[data-theme="dark"] .pattern-text-content,
+      html[data-theme="dark"] .pattern-cover-placeholder {
         background-color: var(--hm-bg-surface) !important;
         color: var(--hm-text-light) !important;
+        border-color: var(--hm-gold) !important;
       }
 
       html[data-theme="dark"] header,
@@ -112,7 +132,7 @@
         background-color: var(--hm-bg-dark-deep) !important;
       }
 
-      /* Світлий молочний текст на темних картках, схемах та відгуках */
+      /* Світлий молочний текст для читабельності на темному фоні */
       html[data-theme="dark"] .text-hachok-dark,
       html[data-theme="dark"] .text-hachok-text,
       html[data-theme="dark"] .text-hachok-muted,
@@ -127,8 +147,69 @@
       html[data-theme="dark"] h4,
       html[data-theme="dark"] p,
       html[data-theme="dark"] li,
-      html[data-theme="dark"] label {
+      html[data-theme="dark"] label,
+      html[data-theme="dark"] th,
+      html[data-theme="dark"] td,
+      html[data-theme="dark"] .pattern-meta-details,
+      html[data-theme="dark"] .pattern-meta-details span,
+      html[data-theme="dark"] .spec-column,
+      html[data-theme="dark"] .spec-column li,
+      html[data-theme="dark"] .pattern-text-content p,
+      html[data-theme="dark"] .pattern-text-content strong {
         color: var(--hm-text-light) !important;
+      }
+
+      /* Довідник: інший темний відтінок таблиці та чіткий текст при наведенні на рядок */
+      html[data-theme="dark"] table tbody tr {
+        background-color: #181E13 !important;
+        color: var(--hm-text-light) !important;
+      }
+
+      html[data-theme="dark"] table tbody tr:hover,
+      html[data-theme="dark"] table tbody tr.hover\\:bg-parchment-bg:hover {
+        background-color: #27321E !important;
+        color: var(--hm-text-light) !important;
+      }
+
+      html[data-theme="dark"] table tbody tr:hover td,
+      html[data-theme="dark"] table tbody tr:hover td * {
+        color: var(--hm-text-light) !important;
+      }
+
+      /* Таблиця калібрувань у профілі: темний фон шапки та рядків */
+      html[data-theme="dark"] #calibrations table,
+      html[data-theme="dark"] #calibrations thead,
+      html[data-theme="dark"] #calibrations tbody {
+        background-color: #181E13 !important;
+        color: var(--hm-text-light) !important;
+      }
+
+      html[data-theme="dark"] #calibrations thead tr,
+      html[data-theme="dark"] #calibrations thead th {
+        background-color: #242E1B !important;
+        color: var(--hm-text-light) !important;
+        border-color: var(--hm-gold) !important;
+      }
+
+      html[data-theme="dark"] #calibrations tbody tr {
+        background-color: #181E13 !important;
+        color: var(--hm-text-light) !important;
+      }
+
+      html[data-theme="dark"] #calibrations tbody tr:hover {
+        background-color: #27321E !important;
+        color: var(--hm-text-light) !important;
+      }
+
+      /* Рамка фото у відгуках ("Без фото готового виробу") у темній темі */
+      html[data-theme="dark"] .review-photo-frame {
+        background-color: var(--hm-bg-surface) !important;
+        border-color: var(--hm-gold) !important;
+        color: var(--hm-text-cream) !important;
+      }
+      html[data-theme="dark"] .review-photo-frame span,
+      html[data-theme="dark"] .review-photo-frame i {
+        color: var(--hm-text-cream) !important;
       }
 
       /* Картки та елементи секції відгуків у темній темі */
@@ -145,11 +226,55 @@
         border-color: var(--hm-gold) !important;
       }
 
+      /* Контрастні статусні бейджі (червоний / зелений / жовтий) у темній темі */
+      html[data-theme="dark"] .badge-warning,
+      html[data-theme="dark"] .bg-red-50,
+      html[data-theme="dark"] .bg-red-100,
+      html[data-theme="dark"] .bg-amber-100 {
+        background-color: #3A1916 !important;
+        color: #FFE5E0 !important;
+        border-color: #E06C5B !important;
+      }
+      html[data-theme="dark"] .badge-warning *,
+      html[data-theme="dark"] .bg-red-50 *,
+      html[data-theme="dark"] .bg-red-100 *,
+      html[data-theme="dark"] .bg-amber-100 * {
+        color: #FFE5E0 !important;
+      }
+
+      html[data-theme="dark"] .badge-success,
+      html[data-theme="dark"] .bg-green-50,
+      html[data-theme="dark"] .bg-green-100,
+      html[data-theme="dark"] .bg-emerald-100 {
+        background-color: #173322 !important;
+        color: #DFF7E7 !important;
+        border-color: #4EA872 !important;
+      }
+      html[data-theme="dark"] .badge-success *,
+      html[data-theme="dark"] .bg-green-50 *,
+      html[data-theme="dark"] .bg-green-100 *,
+      html[data-theme="dark"] .bg-emerald-100 * {
+        color: #DFF7E7 !important;
+      }
+
+      html[data-theme="dark"] .badge-info,
+      html[data-theme="dark"] .bg-blue-100,
+      html[data-theme="dark"] .bg-purple-100 {
+        background-color: #382E14 !important;
+        color: #FFF0BD !important;
+        border-color: #D9B868 !important;
+      }
+      html[data-theme="dark"] .badge-info *,
+      html[data-theme="dark"] .bg-blue-100 *,
+      html[data-theme="dark"] .bg-purple-100 * {
+        color: #FFF0BD !important;
+      }
+
       html[data-theme="dark"] .border-hachok-dark {
         border-color: var(--hm-gold) !important;
       }
 
-      /* Поля пошуку та вводу: молочно-білий текст і placeholder */
+      /* Поля пошуку та вводу */
       html[data-theme="dark"] input,
       html[data-theme="dark"] textarea,
       html[data-theme="dark"] select {
@@ -163,7 +288,8 @@
         opacity: 0.85;
       }
 
- html[data-theme="dark"] .cartouche-header {
+      /* Картуш у темній темі */
+      html[data-theme="dark"] .cartouche-header {
         background-image: url('../assets/icons/green_decor (1).svg') !important;
         background-repeat: no-repeat !important;
         background-position: center !important;
@@ -190,7 +316,7 @@
         color: var(--hm-bg-page) !important;
       }
 
-      /* Віджет Нитковимірювача: темний фон та світлий молочний текст */
+      /* Віджет Нитковимірювача */
       html[data-theme="dark"] #hachok-measurer-drawer,
       html[data-theme="dark"] #hachok-measurer-drawer * {
         color: var(--hm-text-light) !important;
@@ -224,7 +350,6 @@
         border-color: var(--hm-gold) !important;
       }
 
-      /* Світла кнопка "< ЯК ЗАФІКСУВАТИ МИШКУ?" лишається з темним текстом */
       html[data-theme="dark"] #hm-how-fix-btn,
       html[data-theme="dark"] #hm-how-fix-btn * {
         background-color: var(--hm-text-light) !important;
@@ -254,7 +379,6 @@
     document.head.appendChild(style);
   }
 
-  // Підміна gold_decor / green_decor на версію з " (1)" у темній темі та назад у світлій
   function swapDecorImages(isDark) {
     const imgs = $$('img[src*="gold_decor"], img[src*="green_decor"]');
     imgs.forEach((img) => {
@@ -318,7 +442,6 @@
     headerRight.prepend(btn);
   }
 
-  // Перенесення іконок соцмереж у футері ближче до навігації
   function moveFooterSocials() {
     const footer = $('footer');
     if (!footer) return;
