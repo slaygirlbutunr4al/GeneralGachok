@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Довідник матеріалів та інструментів для в'язання гачком від Генерал Гачок: сталь, бамбук, алюміній, ергономічні ручки, таблиця категорій пряжі та проба щільності.">
   <title>Довідник матеріалів та інструментів — Генерал Гачок</title>
 
   <!-- Google Fonts -->
@@ -28,7 +29,7 @@
             'hachok-gold-hover': '#C5A352',
             'parchment-bg': '#FAF4E8',
             'parchment-card': '#F2E8D5',
-            'hachok-muted': '#6E6658',
+            'hachok-muted': '#5C5549',
             'hachok-text': '#1A1A1A',
           },
           fontFamily: {
@@ -58,7 +59,7 @@
       
       <!-- Логотип -->
       <a href="index.html" class="flex items-center gap-3">
-        <img src="assets/icons/logo.svg" alt="Логотип Генерал Гачок" class="h-10 w-auto">
+        <img src="assets/icons/logo.svg" alt="Логотип Генерал Гачок" width="160" height="40" class="h-10 w-auto">
       </a>
       
       <!-- Десктопна навігація -->
@@ -73,10 +74,10 @@
       <!-- Профіль та гамбургер-меню -->
       <div class="flex items-center gap-3">
         <a href="profile.html" class="w-10 h-10 rounded-full flex items-center justify-center hover:bg-hachok-gold/20 transition-all" aria-label="Перейти до профілю користувача">
-          <img src="assets/icons/profile.svg" alt="" aria-hidden="true" class="w-10 h-10">
+          <img src="assets/icons/profile.svg" alt="" aria-hidden="true" width="40" height="40" class="w-10 h-10">
         </a>
 
-        <button type="button" class="md:hidden p-2 text-hachok-gold hover:text-white focus:outline-none" aria-label="Відкрити меню" onclick="toggleMobileMenu()">
+        <button type="button" class="md:hidden p-2 text-hachok-gold hover:text-white focus:outline-none" aria-label="Відкрити меню" aria-expanded="false" aria-controls="mobile-menu" onclick="toggleMobileMenu()">
           <i class="fas fa-bars text-2xl" aria-hidden="true"></i>
         </button>
       </div>
@@ -138,8 +139,8 @@
         <article class="bg-white border-2 border-hachok-dark flex flex-col justify-between shadow-md hover:border-hachok-gold transition-all duration-300 group">
           <div>
             <div class="w-full h-48 bg-hachok-dark overflow-hidden border-b-2 border-hachok-dark relative">
-              <img src="assets/images/steel.jpg" alt="Сталеві гачки для в'язання" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.src='steel.jpg';">
-              <div class="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors"></div>
+              <img src="assets/images/steel.jpg" alt="Сталеві гачки для в'язання" width="320" height="192" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.classList.add('hidden');">
+              <div class="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors pointer-events-none"></div>
             </div>
             <div class="p-5 space-y-3">
               <h3 class="font-heading font-bold text-xl text-hachok-dark group-hover:text-hachok-gold-hover transition-colors">
@@ -161,8 +162,8 @@
         <article class="bg-white border-2 border-hachok-dark flex flex-col justify-between shadow-md hover:border-hachok-gold transition-all duration-300 group">
           <div>
             <div class="w-full h-48 bg-hachok-dark overflow-hidden border-b-2 border-hachok-dark relative">
-              <img src="assets/images/bamboo.jpg" alt="Бамбукові гачки для в'язання" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.src='bamboo.jpg';">
-              <div class="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors"></div>
+              <img src="assets/images/bamboo.jpg" alt="Бамбукові гачки для в'язання" width="320" height="192" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.classList.add('hidden');">
+              <div class="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors pointer-events-none"></div>
             </div>
             <div class="p-5 space-y-3">
               <h3 class="font-heading font-bold text-xl text-hachok-dark group-hover:text-hachok-gold-hover transition-colors">
@@ -184,8 +185,8 @@
         <article class="bg-white border-2 border-hachok-dark flex flex-col justify-between shadow-md hover:border-hachok-gold transition-all duration-300 group">
           <div>
             <div class="w-full h-48 bg-hachok-dark overflow-hidden border-b-2 border-hachok-dark relative">
-              <img src="assets/images/alumminum.jpg" alt="Алюмінієві кольорові гачки" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.src='aluminum.jpg';">
-              <div class="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors"></div>
+              <img src="assets/images/alumminum.jpg" alt="Алюмінієві кольорові гачки" width="320" height="192" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.classList.add('hidden');">
+              <div class="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors pointer-events-none"></div>
             </div>
             <div class="p-5 space-y-3">
               <h3 class="font-heading font-bold text-xl text-hachok-dark group-hover:text-hachok-gold-hover transition-colors">
@@ -203,12 +204,12 @@
           </div>
         </article>
 
-        <!-- Картка 4: Ергономічні гачки (Додано зі статті Catherine Crochets) -->
+        <!-- Картка 4: Ергономічні гачки -->
         <article class="bg-white border-2 border-hachok-dark flex flex-col justify-between shadow-md hover:border-hachok-gold transition-all duration-300 group">
           <div>
-           <div class="w-full h-48 bg-hachok-dark overflow-hidden border-b-2 border-hachok-dark relative">
-              <img src="assets/images/aluminum.jpg" alt="Алюмінієві ергономічні  гачки" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.src='aluminum.jpg';">
-              <div class="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors"></div>
+            <div class="w-full h-48 bg-hachok-dark overflow-hidden border-b-2 border-hachok-dark relative">
+              <img src="assets/images/alumminum.jpg" alt="Алюмінієві ергономічні гачки" width="320" height="192" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.classList.add('hidden');">
+              <div class="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors pointer-events-none"></div>
             </div>
             <div class="p-5 space-y-3">
               <h3 class="font-heading font-bold text-xl text-hachok-dark group-hover:text-hachok-gold-hover transition-colors">
@@ -415,7 +416,7 @@
   <footer class="bg-hachok-dark text-parchment-bg border-t border-hachok-gold mt-16 py-8">
     <div class="max-w-full lg:max-w-[1600px] mx-auto px-6 sm:px-10 lg:px-16 flex flex-col md:flex-row items-center justify-between gap-6">
       
-     <nav class="flex flex-wrap items-center justify-center gap-6 text-sm text-stone-300" aria-label="Навігація у підвалі">
+      <nav class="flex flex-wrap items-center justify-center gap-6 text-sm text-stone-300" aria-label="Навігація у підвалі">
         <a href="stand.html" class="hover:text-hachok-gold transition-colors">Завантажити 3D / PDF Стенд</a>
         <a href="feedback.html" class="hover:text-hachok-gold transition-colors">Зворотний зв'язок та FAQ</a>
         <a href="policy.html#privacy" class="hover:text-hachok-gold transition-colors">Політика конфіденційності</a>
@@ -424,7 +425,7 @@
 
       <div class="flex items-center gap-4">
         <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" class="w-9 h-9 border border-hachok-gold rounded-full flex items-center justify-center text-hachok-gold hover:scale-110 transition-transform" aria-label="Instagram">
-          <img src="assets/icons/Instagram.svg" alt="" aria-hidden="true" class="w-5 h-5"> 
+          <img src="assets/icons/Instagram.svg" alt="" aria-hidden="true" width="20" height="20" class="w-5 h-5"> 
         </a>
         <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" class="w-9 h-9 border border-hachok-gold rounded-full flex items-center justify-center text-hachok-gold hover:scale-110 transition-transform" aria-label="Twitter">
           <img src="assets/icons/Twitter.svg" alt="" aria-hidden="true" class="w-5 h-5"> 
@@ -432,14 +433,19 @@
       </div>
     </div>
   </footer>
-<script src="assets/js/hachok-measurer.js"></script>
+
   <!-- Скрипт мобільного меню -->
   <script>
     function toggleMobileMenu() {
       const menu = document.getElementById('mobile-menu');
-      menu.classList.toggle('hidden');
+      const btn = document.querySelector('button[aria-controls="mobile-menu"]');
+      const isHidden = menu.classList.toggle('hidden');
+      if (btn) {
+        btn.setAttribute('aria-expanded', String(!isHidden));
+      }
     }
   </script>
-<script src="assets/js/theme.js"></script>
+  <script defer src="assets/js/hachok-measurer.js"></script>
+  <script defer src="assets/js/theme.js"></script>
 </body>
 </html>
