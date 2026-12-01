@@ -16,6 +16,8 @@
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fancybox v5 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0/dist/fancybox/fancybox.css">
 
   <!-- Налаштування фірмової теми Tailwind (з покращеним контрастом hachok-muted для WCAG AA) -->
   <script>
@@ -165,6 +167,23 @@
       </div>
     </section>
 
+    <!-- СЕКЦІЯ: ГАЛЕРЕЯ СХЕМ (КНИЖКОВА ПОЛИЦЯ + FANCYBOX V5) -->
+    <section class="max-w-full lg:max-w-[1600px] mx-auto px-6 sm:px-10 lg:px-10 py-6 lg:py-8" id="pattern-gallery">
+
+      <!-- Картуш-заголовок (H2) -->
+      <div class="cartouche-header mb-6 py-2">
+        <h2>ГАЛЕРЕЯ СХЕМ</h2>
+      </div>
+
+      <!-- Контейнер книжкової полиці -->
+      <div class="bg-parchment-card border-2 border-hachok-dark p-6 sm:p-8 lg:p-10 shadow-md">
+        <div id="bookshelfGrid" class="bookshelf-shelf" role="list" aria-label="Галерея схем у вигляді книжок">
+          <div class="bookshelf-status">Завантаження схем...</div>
+        </div>
+      </div>
+
+    </section>
+
     <!-- СЕКЦІЯ ПОСЛУГ / КАРТОК -->
     <section class="max-w-full lg:max-w-[1500px] mx-auto px-6 sm:px-10 lg:px-8 py-8 lg:py-10" id="schemes">
 <div class="cartouche-header ">
@@ -297,6 +316,12 @@
       </div>
     </div>
   </footer>
+  <!-- Fancybox v5 JS -->
+  <script src="https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0/dist/fancybox/fancybox.umd.js"></script>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Галерея схем (книжки з БД) -->
+  <script src="assets/js/pattern-bookshelf.js"></script>
 <script src="assets/js/hachok-measurer.js"></script>
   <!-- Скрипт мобільного меню -->
   <script>
