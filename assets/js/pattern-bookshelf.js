@@ -86,27 +86,40 @@
         box-shadow: 0 14px 26px rgba(0, 0, 0, 0.28);
       }
 
-      /* Корінець книжки з вертикальною назвою схеми */
+      /* Корінець книжки: суворо обмежений прямокутник */
       .pattern-book__spine {
-        width: 58px;
-        min-width: 58px;
+        width: 66px;
+        min-width: 66px;
+        max-width: 66px;
         height: 100%;
         background-color: var(--book-spine-bg) !important;
         color: var(--book-spine-text) !important;
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 14px 6px;
+        padding: 12px 6px;
+        overflow: hidden;
+        box-sizing: border-box;
+        user-select: none;
+        border-right: 1px solid var(--book-spine-border);
+        transition: background-color 0.25s ease, color 0.25s ease;
+      }
+
+      .pattern-book__spine-label {
+        display: block;
         writing-mode: vertical-rl;
         text-orientation: mixed;
         font-family: 'Cormorant Garamond', serif;
         font-weight: 700;
-        font-size: 1.15rem;
-        letter-spacing: 0.08em;
+        letter-spacing: 0.05em;
+        line-height: 1.05;
         text-transform: uppercase;
-        user-select: none;
-        border-right: 1px solid var(--book-spine-border);
-        transition: background-color 0.25s ease, color 0.25s ease;
+        text-align: center;
+        max-width: 100%;
+        max-height: 100%;
+        overflow: hidden;
+        word-break: break-word;
+        overflow-wrap: anywhere;
       }
 
       /* Висувна/розкривна панель з фото схеми при наведенні */
@@ -158,9 +171,10 @@
           height: 290px;
         }
         .pattern-book__spine {
-          width: 46px;
-          min-width: 46px;
-          font-size: 1rem;
+          width: 54px;
+          min-width: 54px;
+          max-width: 54px;
+          padding: 10px 4px;
         }
         .pattern-book:hover .pattern-book__cover,
         .pattern-book:focus-within .pattern-book__cover,
@@ -182,6 +196,47 @@
       .replace(/</g, '<')
       .replace(/>/g, '>')
       .replace(/"/g, '"');
+  }
+
+  /**
+   * Динамічно підбирає розмір шрифту, щоб текст у writing-mode: vertical-rl
+   * поміщався і по висоті корінця, і по його ширині (за кількістю рядків).
+   */
+  function fitAllSpines() {
+    const spines = document.querySelectorAll('#bookshelfGrid .pattern-book__spine');
+    spines.forEach((spine) => {
+      const label = spine.querySelector('.pattern-book__spine-label');
+      if (!label) return;
+
+      const styles = window.getComputedStyle(spine);
+      const padTop = parseFloat(styles.paddingTop) || 0;
+      const padBottom = parseFloat(styles.paddingBottom) || 0;
+      const padLeft = parseFloat(styles.paddingLeft) || 0;
+      const padRight = parseFloat(styles.paddingRight) || 0;
+
+      const availHeight = Math.max(40, spine.clientHeight - padTop - padBottom);
+      const availWidth = Math.max(20, spine.clientWidth - padLeft - padRight);
+
+      const maxFontSize = window.innerWidth <= 640 ? 15 : 18;
+      const minFontSize = 9;
+
+      let chosenSize = minFontSize;
+
+      for (let size = maxFontSize; size >= minFontSize; size -= 0.5) {
+        label.style.fontSize = `${size}px`;
+        // При vertical-rl висота тексту уздовж осі вертикального читання — це scrollHeight,
+        // а товщина стовпців тексту — це scrollWidth.
+        const fitsHeight = label.scrollHeight <= availHeight + 1;
+        const fitsWidth = label.scrollWidth <= availWidth + 1;
+
+        if (fitsHeight && fitsWidth) {
+          chosenSize = size;
+          break;
+        }
+      }
+
+      label.style.fontSize = `${chosenSize}px`;
+    });
   }
 
   function renderBooks(patterns) {
@@ -208,7 +263,9 @@
 
         return `
           <div class="pattern-book" role="listitem">
-            <div class="pattern-book__spine" title="${title}">${title}</div>
+            <div class="pattern-book__spine" title="${title}">
+              <span class="pattern-book__spine-label">${title}</span>
+            </div>
             <a
               class="pattern-book__cover"
               href="${imgUrl || 'assets/images/lib_img.png'}"
@@ -223,7 +280,13 @@
       })
       .join('');
 
-    // Підтримка тапу на мобільних пристроях: перший дотик розкриває фото, повторний — відкриває Fancybox
+    requestAnimationFrame(() => {
+      fitAllSpines();
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(fitAllSpines);
+      }
+    });
+
     grid.querySelectorAll('.pattern-book').forEach((book) => {
       const link = book.querySelector('.pattern-book__cover');
       link?.addEventListener('click', (e) => {
@@ -271,6 +334,7 @@
   function init() {
     injectBookshelfStyles();
     loadPatternsFromDb();
+    window.addEventListener('resize', fitAllSpines);
   }
 
   if (document.readyState === 'loading') {
